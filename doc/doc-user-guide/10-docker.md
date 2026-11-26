@@ -81,7 +81,7 @@ Clone the compose repo:
 git clone https://github.com/free-ran-ue/fru-compose
 ```
 
-There are three types of docker compose:
+There are four types of docker compose:
 
 - Basic free-ran-ue
 
@@ -104,7 +104,14 @@ There are three types of docker compose:
     docker compose -f docker-compose-dc-dynamic.yaml up
     ```
 
-## D. (Only Dynamic NR-DC) Console
+- Xn Handover
+
+    ```bash
+    cd fru-compose
+    docker compose -f docker-compose-ho.yaml up
+    ```
+
+## D. (Only Dynamic NR-DC / Xn Handover) Console
 
 Start your browser, and access your host's with the port configure in the `config/fru-consolecfg.yaml`. (defaule is `40104`)
 
@@ -116,6 +123,18 @@ The gNBs default configuration are:
     - Port: `40104`
 
 - gNB-secondary:
+
+    - IP Address: `10.0.4.5`
+    - Port: `40104`
+
+For Xn Handover, the gNBs default configuration are:
+
+- gNB-ho-1:
+
+    - IP Address: `10.0.4.3`
+    - Port: `40104`
+
+- gNB-ho-2:
 
     - IP Address: `10.0.4.5`
     - Port: `40104`
