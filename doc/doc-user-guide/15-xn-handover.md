@@ -130,7 +130,7 @@
 
     Ensure that the information matches your web console settings, especially the `authenticationSubscription` section. For web console settings, please refer to: [Create Subscriber via Webconsole](https://free5gc.org/guide/Webconsole/Create-Subscriber-via-webconsole/)
 
-    Pay attention to the `ueTunnelDevice` field, as this will be the name of the network interface created later. Also make sure the `nrdc` is set as `false`.
+    Pay attention to the `ueTunnelDevice` field, as this will be the name of the network interface created later. The UE does not configure the target gNB: the source gNB tells the UE where the target gNB is in the handover command.
 
     The UE should be able to reach the target gNB's `ranControlPlaneIp` / `ranDataPlaneIp`, as it will connect to the target gNB directly after receiving the handover command.
 

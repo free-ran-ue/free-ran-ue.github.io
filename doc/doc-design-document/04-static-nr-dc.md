@@ -5,79 +5,103 @@
 
 ## At gNB
 
-In the PDU Session Establishment procedure, after the gNB receives the `ngapPduSessionResourceSetupRequest` and confirms that NR-DC is enabled, the master gNB will forward this REQUEST to the secondary gNB via the Xn interface.
+Static NR-DC has no trigger: it is set up during PDU session establishment. So the master gNB dials the secondary gNB at `xnDialIp` / `xnDialPort` of its configuration, which is only required when `staticNrdc` is `true`. Dynamic NR-DC and Xn handover get the Xn dial target from the API instead (see [Xn Interface](02-gnb.md#xn-interface)).
 
-The master gNB will extract the first UL TEID, and the secondary gNB will extract the second UL TEID from the REQUEST.
+On a gNB with `staticNrdc: true`, every new UE starts with NR-DC activated. In the PDU Session Establishment procedure, after the master gNB receives the `PDUSessionResourceSetupRequest`, it forwards this request to the secondary gNB via the Xn interface.
 
-- For master gNB:
+The master gNB extracts the first UL TEID, and the secondary gNB extracts the second UL TEID from the request.
+
+- For master gNB (`pduSessionResourceSetupProcessor` in `gnb/ngapDispatcher.go`):
 
     ```go
     for _, item := range pduSessionResourceSetupRequestTransfer.ProtocolIEs.List {
-        switch item.Id.Value {
-        case ngapType.ProtocolIEIDPDUSessionAggregateMaximumBitRate:
-        case ngapType.ProtocolIEIDULNGUUPTNLInformation:
-            ranUe.SetUlTeid(item.Value.ULNGUUPTNLInformation.GTPTunnel.GTPTEID.Value)
-        case ngapType.ProtocolIEIDAdditionalULNGUUPTNLInformation:
-        case ngapType.ProtocolIEIDPDUSessionType:
-        case ngapType.ProtocolIEIDQosFlowSetupRequestList:
+        if item.ULNGUUPTNLInformation == nil {
+            continue
+        }
+        if gtpTunnel, ok := item.ULNGUUPTNLInformation.Choice.(*ie.GTPTunnel); ok && gtpTunnel.GTPTEID != nil {
+            ranUe.SetUlTeid(gtpTunnel.GTPTEID.Value)
+        }
+    }
+
+    if ranUe.IsNrdcActivated() {
+        var dcRanDataPlane *model.TunnelUpdate
+        if qosFlowPerTNLInformationItem, dcRanDataPlane, err = g.xnPduSessionResourceSetupRequestTransfer(g.resolveXnPeer(ranUe.GetXnPeer()), ranUe.GetMobileIdentityIMSI(), ngapRaw); err == nil {
+            ranUe.SetDcRanDataPlane(dcRanDataPlane)
         }
     }
     ```
 
-- For secondary gNB:
+    No Xn peer is bound to a static NR-DC UE, so `resolveXnPeer` returns the configuration `xnDialIp` / `xnDialPort`.
+
+- For secondary gNB (`xnPduSessionResourceSetupProcessor` in `gnb/xn.go`):
 
     ```go
-    for _, ie := range pduSessionResourceSetupRequestTransfer.ProtocolIEs.List {
-        switch ie.Id.Value {
-        case ngapType.ProtocolIEIDPDUSessionAggregateMaximumBitRate:
-        case ngapType.ProtocolIEIDULNGUUPTNLInformation:
-        case ngapType.ProtocolIEIDAdditionalULNGUUPTNLInformation:
-            xnUe.SetUlTeid(ie.Value.AdditionalULNGUUPTNLInformation.List[0].NGUUPTNLInformation.GTPTunnel.GTPTEID.Value)
-        case ngapType.ProtocolIEIDPDUSessionType:
-        case ngapType.ProtocolIEIDQosFlowSetupRequestList:
+    for _, item := range pduSessionResourceSetupRequestTransfer.ProtocolIEs.List {
+        if item.AdditionalULNGUUPTNLInformation == nil || len(item.AdditionalULNGUUPTNLInformation.List) == 0 {
+            continue
+        }
+        nguUpTnlInformation := item.AdditionalULNGUUPTNLInformation.List[0].NGUUPTNLInformation
+        if nguUpTnlInformation == nil {
+            continue
+        }
+        if gtpTunnel, ok := nguUpTnlInformation.Choice.(*ie.GTPTunnel); ok && gtpTunnel.GTPTEID != nil {
+            xnUe.SetUlTeid(gtpTunnel.GTPTEID.Value)
         }
     }
     ```
 
-After the secondary gNB extracts the UL TEID from `AdditionalULNGUUPTNLInformation.List[0]`, it will format its DL TEID as a `ngapType.QosFlowPerTNLInformationItem` and send this item as a response back to the master gNB.
+After the secondary gNB allocates a DL TEID for the XnUe and extracts the UL TEID from `AdditionalULNGUUPTNLInformation.List[0]`, it formats its DL TEID as a `QosFlowPerTNLInformationItem`, and replies it to the master gNB in the `xnDcResponse` envelope (`data`, with its RAN data plane address in `ranDataPlaneIp` / `ranDataPlanePort`, see [Xn Interface](02-gnb.md#xn-interface)):
 
 ```go
-// DC QoS Flow per TNL Information
-dcQosFlowPerTNLInformationItem := ngapType.QosFlowPerTNLInformationItem{}
-dcQosFlowPerTNLInformationItem.QosFlowPerTNLInformation.UPTransportLayerInformation.Present = ngapType.UPTransportLayerInformationPresentGTPTunnel
+func buildDCQosFlowPerTNLInformationItem(dlTeid []byte, ranN3Ip string) ie.QosFlowPerTNLInformationItem {
+    return ie.QosFlowPerTNLInformationItem{
+        QosFlowPerTNLInformation: &ie.QosFlowPerTNLInformation{
+            UPTransportLayerInformation: &ie.UPTransportLayerInformation{
+                Choice: &ie.GTPTunnel{
+                    GTPTEID:               &ie.GTPTEID{Value: dlTeid},
+                    TransportLayerAddress: &ie.TransportLayerAddress{Value: ngapConvertIPAddressToNgap(ranN3Ip)},
+                },
+            },
+            AssociatedQosFlowList: &ie.AssociatedQosFlowList{
+                List: []ie.AssociatedQosFlowItem{
+                    {QosFlowIdentifier: &ie.QosFlowIdentifier{Value: 1}},
+                },
+            },
+        },
+    }
+}
 
-// DC Transport Layer Information in QoS Flow per TNL Information
-dcUpTransportLayerInformation := &dcQosFlowPerTNLInformationItem.QosFlowPerTNLInformation.UPTransportLayerInformation
-dcUpTransportLayerInformation.Present = ngapType.UPTransportLayerInformationPresentGTPTunnel
-dcUpTransportLayerInformation.GTPTunnel = new(ngapType.GTPTunnel)
-dcUpTransportLayerInformation.GTPTunnel.GTPTEID.Value = xnUe.GetDlTeid()
-dcUpTransportLayerInformation.GTPTunnel.TransportLayerAddress = ngapConvert.IPAddressToNgap(g.ranN3Ip, "")
-
-// DC Associated QoS Flow List in QoS Flow per TNL Information
-dcAssociatedQosFlowList := &dcQosFlowPerTNLInformationItem.QosFlowPerTNLInformation.AssociatedQosFlowList
-dcAssociatedQosFlowItem := ngapType.AssociatedQosFlowItem{}
-dcAssociatedQosFlowItem.QosFlowIdentifier.Value = 1
-dcAssociatedQosFlowList.List = append(dcAssociatedQosFlowList.List, dcAssociatedQosFlowItem)
-
-dcQosFlowPerTNLInformationMarshal, err := aper.MarshalWithParams(dcQosFlowPerTNLInformationItem, "valueExt")
+dcQosFlowPerTNLInformationMarshal, err := ie.MarshalBinary(&dcQosFlowPerTNLInformationItem)
+err = g.writeXnDcResponse(conn, imsi, dcQosFlowPerTNLInformationMarshal, true)
 ```
 
-When the master gNB receives the response, it will encapsulate the item into the `ngapPduSessionResourceSetupResponseTransfer` and send it back to the core network.
+When the master gNB receives the response, it decodes the envelope (`parseXnDcResponse`), keeps the secondary gNB's RAN data plane address in the `RanUe`, and puts the item into `AdditionalDLQosFlowPerTNLInformation` of the `PDUSessionResourceSetupResponseTransfer` (`buildPduSessionResourceSetupResponseTransfer` in `gnb/ngapBuilder.go`) and sends the response back to the core network.
 
 For the core network's implementation, please refer to: [NR-DC Design Document](https://free5gc.org/doc/NR-DC/nrdc/#reference).
 
 ## At UE
 
-If the UE is checked to be NR-DC enabled, the UE will establish a secondary connection to the secondary RAN after the PDU session establishment procedure.
+The UE does not configure static NR-DC or the secondary gNB. It starts in single connection, and the master gNB turns NR-DC on:
 
-In the data plane, when reading raw packets from the TUN device, all packets will go through a destination IP filter. If the packet matches the QoS flow list, it will be sent to the secondary RAN; otherwise, it will be sent to the master RAN by default.
+1. The secondary gNB gives its RAN data plane address in the Xn reply to the `PDUSessionResourceSetupRequest`, and the master gNB keeps it in the `RanUe`.
+2. When the UE's initial packet arrives at the master gNB data plane (`handleUeDataPlaneInitialPacket` in `gnb/gnb.go`), the master gNB sends the `tunnel update` message with the address:
+
+    ```go
+    if ranUe, ok := ue.(*RanUe); ok && g.staticNrdc && ranUe.IsNrdcActivated() {
+        err := g.sendTunnelUpdate(ranUe, true)
+    }
+    ```
+
+    It is sent after the initial packet, so it never shares a read with the NAS PDU Session Establishment Accept on the control plane.
+
+3. The UE connects to the secondary gNB data plane and turns NR-DC on, the same as dynamic NR-DC. See [Dynamic NR-DC](05-dynamic-nr-dc.md#at-ue).
+
+The QoS rule of the PDU Session Establishment Accept gives the flow for the secondary gNB (`u.nrdc.specifiedFlow`). In the data plane, when reading raw packets from the TUN device, every packet goes through a destination IP filter. If the packet matches the flow, it is sent to the secondary gNB; otherwise, it is sent to the master gNB by default.
 
 ```go
-if util.IsIpInQosFlow(buffer, u.nrdc.qosFlow) {
+if util.IsIpInSpecifiedFlow(buffer, u.nrdc.specifiedFlow) {
     n, err := u.dcRanDataPlaneConn.Write(buffer)
 } else {
-    n, err := u.ranDataPlaneConn.Write(buffer)
+    n, err := u.getRanDataPlaneConn().Write(buffer)
 }
 ```
-
-![free-ue-dc](../image/free-ue-dc.png)

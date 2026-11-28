@@ -11,7 +11,7 @@
 
 Since the GTP port and the routing table will get in conflict, we can set up four namespaces for free5GC/Master RAN/Secondary RAN/UE, which means you don't need to bring up real machines.
 
-Here is the deployment of these three namespaces:
+Here is the deployment of these four namespaces:
 
 ![free-ran-ue-dc-namespace](../image/free-ran-ue-dc-namespace.png)
 
@@ -146,8 +146,6 @@ Here is the deployment of these three namespaces:
     For creating a subscriber, please refer to: [Create Subscriber via Webconsole](https://free5gc.org/guide/Webconsole/Create-Subscriber-via-webconsole/)
 
     Make sure there is a flow rule (e.g. `1.1.1.1/32`) under the network slice. The flow is moved to the secondary gNB in NR-DC.
-
-    Make sure there is a flow rule (e.g. `1.1.1.1/32`) under the network slice.
 
 ## D. Start gNBs
 

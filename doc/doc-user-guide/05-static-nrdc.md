@@ -108,7 +108,7 @@
 
     To test the dual connectivity feature, there should be at least one **flow rule** (e.g. `1.1.1.1/32`) configured under the subscriber.
 
-    Pay attention to the `ueTunnelDevice` field, as this will be the name of the network interface created later. Also make sure the `nrdc` section is configure correctly.
+    Pay attention to the `ueTunnelDevice` field, as this will be the name of the network interface created later. The `nrdc` section only has `dcLocalDataPlaneIp`, the local IP the UE uses for the secondary gNB data plane. The UE does not configure where the secondary gNB is: the master gNB tells the UE after the PDU session is established.
 
 - Start UE:
 

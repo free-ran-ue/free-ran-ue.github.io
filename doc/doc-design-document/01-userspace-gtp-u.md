@@ -25,7 +25,6 @@ graph LR
     UE_Sim -- "UDP" --> RAN_Sim
     RAN_Sim -- "Encapsulate GTP-U <br/> with TEID" --> UPF
 
-    %% 樣式美化
     classDef kernel fill:#e3f2fd,stroke:#1976d2,stroke-width:2px;
     classDef tun fill:#fffde7,stroke:#fbc02d,stroke-width:2px;
     classDef sim fill:#e8f5e9,stroke:#388e3c,stroke-width:2px;
@@ -61,7 +60,6 @@ graph LR
   UE_Sim -- "User Data" --> TUN
   TUN -.->|"ICMP Reply"| UE_Kernel
 
-  %% 樣式美化
   classDef upf fill:#ede7f6,stroke:#5e35b1,stroke-width:2px;
   classDef ran fill:#e3f2fd,stroke:#1976d2,stroke-width:2px;
   classDef sim fill:#e8f5e9,stroke:#388e3c,stroke-width:2px;
@@ -89,17 +87,32 @@ To describe the implementation, we will separate the infrastructure into UE and 
 
 ### At UE
 
-After the PDU session establishment procedure, the UE will receive configuration messages, including the UE IP address.
+After the PDU session establishment procedure, the UE gets its IP address from the PDU Session Establishment Accept, connects to the RAN data plane, and brings up the TUN device.
+
+#### Connect to the RAN data plane
+
+The UE dials the RAN data plane over UDP and sends an initial packet with its IMSI, so the RAN can bind the UDP address to the UE (`connectToRanDataPlane` in `ue/ue.go`):
+
+```go
+conn, err := util.UdpDialWithOptionalLocalAddress(u.ranDataPlaneIp, u.ranDataPlanePort, u.localDataPlaneIp)
+u.ranDataPlaneConn = conn
+
+_, err = u.ranDataPlaneConn.Write([]byte(constant.UE_DATA_PLANE_INITIAL_PACKET + " " + constant.UE_IMSI_PREFIX + u.supi))
+```
+
+The initial packet is `initial packet imsi-<SUPI>`. When the master gNB turns NR-DC on with the `tunnel update` message, the UE also dials the secondary RAN data plane given in the message and sends the same initial packet.
 
 #### Bring up a network device in kernel space
 
-This network device will act as an entry point for user traffic from kernel space to user space. We use the [water](https://github.com/songgao/water) library to create and manage TUN devices.
+This network device will act as an entry point for user traffic from kernel space to user space. We use the [water](https://github.com/songgao/water) library to create and manage TUN devices (`ue/tun.go`).
 
 1. Using the [water](https://github.com/songgao/water) library to bring up a network device:
 
     ```go
     tunCfg := water.Config{ DeviceType: water.TUN }
     tunCfg.Name = ueTunnelDeviceName
+
+    tun, err := water.New(tunCfg)
     ```
 
 2. Set up the device with UE IP:
@@ -117,75 +130,109 @@ This network device will act as an entry point for user traffic from kernel spac
     }
     ```
 
+When the UE stops, the device is brought down and deleted.
+
 #### Set up packet forwarding channels
 
-Here we will set up two channels to transmit packets between the **READER** and **TRANSMITTER**.
+Here we will set up two channels to transmit packets between the **READER** and **TRANSMITTER** (`setupTunnelDevice` in `ue/ue.go`).
 
-1. Uplink (read from tunnel device and send to RAN):
+1. Uplink (read from tunnel device and send to RAN). IPv6 packets are dropped, and each packet is copied before it is passed to the channel, because the read buffer is reused:
 
     ```go
     u.readFromTun = make(chan []byte)
     go func() {
       buffer := make([]byte, 4096)
       for {
-        n, err := ueTunnelDevice.Read(buffer)
+        n, err := u.ueTunnelDevice.Read(buffer)
         if err != nil {
           return
         }
-        u.readFromTun <- buffer[:n]
+        if buffer[0]>>4 == 6 {
+          continue
+        }
+
+        tmp := make([]byte, n)
+        copy(tmp, buffer[:n])
+        u.readFromTun <- tmp
       }
     }()
     ```
 
-2. Downlink (receive from RAN and write to tunnel device):
+2. Downlink (receive from RAN and write to tunnel device). The reader takes the connection as an argument, so the same function serves the master RAN, the secondary RAN in NR-DC, and the target RAN after handover:
 
     ```go
-    u.readFromRan = make(chan []byte)
-    go func() {
+    u.readFromRan = make(chan []byte, 2)
+    go u.readFromRanDataPlane(u.getRanDataPlaneConn())
+
+    func (u *Ue) readFromRanDataPlane(conn net.Conn) {
       buffer := make([]byte, 4096)
       for {
-        n, err := u.ranDataPlaneConn.Read(buffer)
+        n, err := conn.Read(buffer)
         if err != nil {
-          if errors.Is(err, net.ErrClosed) {
-            return
-          }
           return
         }
-        u.readFromRan <- buffer[:n]
+
+        tmp := make([]byte, n)
+        copy(tmp, buffer[:n])
+        u.readFromRan <- tmp
       }
-    }()
+    }
     ```
 
 #### Data plane packet handler (transmit packets between TUN and RAN)
 
-Using `select` statement with for loops to handle bidirectional traffic.
+Using `select` statement with for loops to handle bidirectional traffic (`handleDataPlane` in `ue/ue.go`). With NR-DC enabled, uplink packets whose destination matches the QoS rule of the PDU session go to the secondary RAN, and the others go to the master RAN.
 
 ```go
 for {
     select {
+    case <-ctx.Done():
+        return
     case buffer := <-u.readFromTun:
-        n, err := u.ranDataPlaneConn.Write(buffer)
-        if err != nil {
-            if errors.Is(err, net.ErrClosed) {
-                return
-            }
+        if !u.isNrdcEnabled() {
+            n, err := u.getRanDataPlaneConn().Write(buffer)
+        } else if util.IsIpInSpecifiedFlow(buffer, u.nrdc.specifiedFlow) {
+            n, err := u.dcRanDataPlaneConn.Write(buffer)
+        } else {
+            n, err := u.getRanDataPlaneConn().Write(buffer)
         }
     case buffer := <-u.readFromRan:
         n, err := u.ueTunnelDevice.Write(buffer)
-        if err != nil {
-          return
-        }
     }
 }
 ```
 
 ### At RAN
 
-The RAN will maintain a **MAP** for mapping each TEID to its corresponding UE connection.
+The RAN keeps three maps to forward the data plane (`gnb/gnb.go`):
+
+| Map | Key | Value | Usage |
+| - | - | - | - |
+| `dlTeidToUe` | DL TEID | `*RanUe` / `*XnUe` | Downlink: find the UE of a GTP packet |
+| `addressToUe` | UE UDP address | `*RanUe` / `*XnUe` | Uplink: find the UE of a UDP packet |
+| `imsiTodlTeidAndUeType` | IMSI | DL TEID and UE type | Bind the UDP address of the initial packet to the UE |
+
+Both `RanUe` and `XnUe` implement the `Ue` interface (`gnb/ueInterface.go`), so the forwarding does not care about the UE type:
+
+```go
+type Ue interface {
+    GetIMSI() string
+    GetUlTeid() []byte
+    GetDlTeid() []byte
+    GetDataPlaneAddress() *net.UDPAddr
+    SetDataPlaneAddress(*net.UDPAddr)
+}
+```
+
+DL TEIDs are allocated by the `TeidGenerator` (`gnb/gtp.go`) from `00000001` to `0000ffff`, and released with the UE.
+
+#### Bind the UE data plane address
+
+When the PDU session of a UE (or an XnUe in NR-DC) is set up, the RAN stores its DL TEID and UE type in `imsiTodlTeidAndUeType`. When the initial packet arrives, the RAN waits until the IMSI is ready (up to 10 seconds), then stores the UDP address of the UE in the UE and in `addressToUe` (`handleUeDataPlaneInitialPacket`).
 
 #### Uplink (RAN receives packets from UE and formats them as GTP packets for sending to UPF)
 
-1. RAN continuously reads from the UE connection and formats the packet as a GTP packet:
+1. RAN continuously reads from the data plane UDP server. The initial packet binds the address, and the other packets are user data:
 
     ```go
     func (g *Gnb) startDataPlaneProcessor() {
@@ -193,19 +240,24 @@ The RAN will maintain a **MAP** for mapping each TEID to its corresponding UE co
         for {
             n, ueAddress, err := g.ranDataPlaneServer.ReadFromUDP(buffer)
             if err != nil {
+                if errors.Is(err, net.ErrClosed) {
+                    return
+                }
                 continue
             }
 
-            if string(buffer[:n]) == constant.UE_DATA_PLANE_INITIAL_PACKET {
-                go g.handleUeDataPlaneInitialPacket(ueAddress)
+            tmp := make([]byte, n)
+            copy(tmp, buffer[:n])
+            if n > len(constant.UE_DATA_PLANE_INITIAL_PACKET) && string(tmp[:len(constant.UE_DATA_PLANE_INITIAL_PACKET)]) == constant.UE_DATA_PLANE_INITIAL_PACKET {
+                go g.handleUeDataPlaneInitialPacket(ueAddress, string(tmp[len(constant.UE_DATA_PLANE_INITIAL_PACKET)+1:n]))
             } else {
-                go g.handleUeDataPlanePacket(ueAddress, buffer)
+                go g.handleUeDataPlanePacket(ueAddress, tmp)
             }
         }
     }
     ```
 
-2. RAN formats a GTP header with the corresponding TEID and encapsulates it in front of the original packet. Then this GTP packet will be written to the gtpChannel for later transmission:
+2. `handleUeDataPlanePacket` finds the UE by `addressToUe`, and formats a GTP header with the UE's UL TEID in front of the original packet. Then this GTP packet will be written to the gtpChannel for later transmission:
 
     ```go
     gtpHeader := make([]byte, 12)
@@ -220,7 +272,7 @@ The RAN will maintain a **MAP** for mapping each TEID to its corresponding UE co
     gtpChannel <- gtpPacket
     ```
 
-3. RAN reads GTP packets from gtpChannel and sends them to UPF (N3 Connection):
+3. RAN reads GTP packets from gtpChannel and sends them to UPF (N3 Connection, `forwardGtpPacketToN3Conn`):
 
     ```go
     for {
@@ -238,7 +290,7 @@ The RAN will maintain a **MAP** for mapping each TEID to its corresponding UE co
 
 #### Downlink (RAN receives packets from UPF and removes their GTP header for sending to UE)
 
-1. Receive the GTP packet from N3 connection and pass the packet to the forward function:
+1. Receive the GTP packet from N3 connection and pass the packet to the forward function (`receiveGtpPacketFromN3Conn`). Read errors other than a closed connection (e.g. ICMP port unreachable) and packets shorter than the GTP header are dropped:
 
     ```go
     for {
@@ -247,12 +299,19 @@ The RAN will maintain a **MAP** for mapping each TEID to its corresponding UE co
             if errors.Is(err, net.ErrClosed) {
                 return
             }
+            continue
         }
-        go forwardPacketToUe(buffer[:n], teidToConn, gnbLogger)
+        if n < 8 {
+            continue
+        }
+
+        tmp := make([]byte, n)
+        copy(tmp, buffer[:n])
+        forwardPacketToUe(tmp, ranDataPlaneServer, dlTeidToUe, gnbLogger)
     }
     ```
 
-2. Parse the GTP packet and forward to the UE by TEID (from **MAP**):
+2. Parse the GTP packet and forward to the UE by TEID (from `dlTeidToUe`):
 
     ```go
     teid, payload, err := parseGtpPacket(gtpPacket)
@@ -265,26 +324,16 @@ The RAN will maintain a **MAP** for mapping each TEID to its corresponding UE co
         return
     }
 
-    switch u := ue.(type) {
-    case *RanUe:
-        dataPlaneAddress := u.GetDataPlaneAddress()
-        if dataPlaneAddress == nil {
-            return
-        }
-        n, err := ranDataPlaneServer.WriteToUDP(payload, dataPlaneAddress)
-        if err != nil {
-            return
-        }
-    case *XnUe:
-        dataPlaneAddress := u.GetDataPlaneAddress()
-        if dataPlaneAddress == nil {
-            return
-        }
-        n, err := ranDataPlaneServer.WriteToUDP(payload, dataPlaneAddress)
-        if err != nil {
-            return
-        }
+    dataPlaneUe, ok := ue.(Ue)
+    if !ok {
+        return
     }
+
+    dataPlaneAddress := dataPlaneUe.GetDataPlaneAddress()
+    if dataPlaneAddress == nil {
+        return
+    }
+    n, err := ranDataPlaneServer.WriteToUDP(payload, dataPlaneAddress)
     ```
 
 3. GTP packet parsing function:
@@ -295,15 +344,15 @@ The RAN will maintain a **MAP** for mapping each TEID to its corresponding UE co
 
         isNextExtensionHeader, isSequenceNumber, isNPDUNumber := false, false, false
 
-        if basicHeader[0]&IS_NEXT_EXTENSION_HEADER != 0 {
+        if basicHeader[0]&constant.IS_NEXT_EXTENSION_HEADER != 0 {
             isNextExtensionHeader = true
         }
 
-        if basicHeader[0]&IS_SEQUENCE_NUMBER != 0 {
+        if basicHeader[0]&constant.IS_SEQUENCE_NUMBER != 0 {
             isSequenceNumber = true
         }
 
-        if basicHeader[0]&IS_N_PDU_NUMBER != 0 {
+        if basicHeader[0]&constant.IS_N_PDU_NUMBER != 0 {
             isNPDUNumber = true
         }
 
@@ -317,12 +366,12 @@ The RAN will maintain a **MAP** for mapping each TEID to its corresponding UE co
 
         for {
             switch gtpPacket[headerLength] {
-            case NEXT_EXTENSION_HEADER_TYPE_NO_MORE_EXTENSION_HEADERS:
+            case constant.NEXT_EXTENSION_HEADER_TYPE_NO_MORE_EXTENSION_HEADERS:
                 headerLength += 1
                 return hex.EncodeToString(basicHeader[4:]), gtpPacket[headerLength:], nil
-            case NEXT_EXTENSION_HEADER_TYPE_PDU_SESSION_CONTAINER:
+            case constant.NEXT_EXTENSION_HEADER_TYPE_PDU_SESSION_CONTAINER:
                 extensionHeaderLength := gtpPacket[headerLength+1]
-                headerLength += 2 + int(extensionHeaderLength)*NEXT_EXTENSION_HEADER_TYPE_PDU_SESSION_CONTAINER_LENGTH
+                headerLength += 2 + int(extensionHeaderLength)*constant.NEXT_EXTENSION_HEADER_TYPE_PDU_SESSION_CONTAINER_LENGTH
             default:
                 return "", nil, fmt.Errorf("unknown GTP extension header type: %d", gtpPacket[headerLength])
             }

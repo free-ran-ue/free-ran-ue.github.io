@@ -128,7 +128,7 @@
 
     To test the dual connectivity feature, there should be at least one **flow rule** (e.g. `1.1.1.1/32`) configured under the subscriber.
 
-    Pay attention to the `ueTunnelDevice` field, as this will be the name of the network interface created later. Also make sure the `nrdc` section is configure correctly. In dynamic case, the nrdc should be set as `false` in the beginning.
+    Pay attention to the `ueTunnelDevice` field, as this will be the name of the network interface created later. The `nrdc` section only has `dcLocalDataPlaneIp`, the local IP the UE uses for the secondary gNB data plane. The UE does not configure where the secondary gNB is: the master gNB tells the UE when DC is turned on.
 
 - Start UE:
 
@@ -175,7 +175,7 @@
 
         ![free-ran-ue-gNB](../image/free-ran-ue-gNB.png)
 
-        Click the `Add gNB` button and enter the target gNB's API IP and port based the configuration file:
+        Click the `Add gNB` button and enter the gNB's API IP and port based the configuration file. Add both the master gNB and the secondary gNB, because the secondary gNB is selected from the added gNBs when turning on DC:
 
         ![free-ran-ue-gNB-add](../image/free-ran-ue-gNB-add.png)
 
@@ -223,7 +223,7 @@ ueTun0: flags=4305<UP,POINTOPOINT,RUNNING,NOARP,MULTICAST>  mtu 1500
     rtt min/avg/max/mdev = 3.706/3.926/4.252/0.206 ms
     ```
 
-    ICMP test with `ueTun0` via Secondary-gNB:
+    ICMP test with `ueTun0` to `1.1.1.1` (before DC enabled, it also goes via Master-gNB):
 
     ```bash
     ping -I ueTun0 1.1.1.1 -c 5
@@ -254,7 +254,7 @@ ueTun0: flags=4305<UP,POINTOPOINT,RUNNING,NOARP,MULTICAST>  mtu 1500
 
         ![free-ran-ue-gNB-dc-select](../image/free-ran-ue-gNB-dc-select.png)
 
-        Any online gNB with Xn enabled can be selected as the secondary gNB.
+        Any online gNB with Xn enabled can be selected as the secondary gNB. The master gNB tells the UE where the secondary gNB data plane is.
 
     3. Check the DC of UE is turned on:
 

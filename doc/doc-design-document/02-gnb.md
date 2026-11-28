@@ -44,27 +44,64 @@ The gNB (RAN) establishes four fundamental connections:
 
 ## Xn Interface
 
-In the current implementation, the Xn interface is specifically designed for exchanging TEID information to support the NR-DC (New Radio Dual Connectivity) feature.
-
-Now, the Xn interface on each gNB listens on the address and port specified in the YAML configuration file, for example:
+The Xn interface carries the gNB-to-gNB procedures of NR-DC and Xn handover. Each gNB listens on the Xn address of its YAML configuration:
 
 ```yaml
-xnIp: "10.0.1.2"
-xnPort: 31415
+xnInterface:
+  enable: true
+  xnListenIp: "10.0.1.2" # Xn address of this gNB, which other gNBs dial
+  xnListenPort: 31415
+  xnDialIp: "10.0.1.3"   # only for static NR-DC: the secondary gNB
+  xnDialPort: 31415
 ```
 
-This listener uses TCP, allowing any request to connect to it as needed. The processing function is defined in `gnb/xn.go` and can be extended in the `swtch` section.
+- `xnListenIp` / `xnListenPort` is required when Xn is enabled. It should be reachable from the other gNBs (not `0.0.0.0`), because the console hands it out as the Xn dial target.
+- `xnDialIp` / `xnDialPort` is only required and used when `staticNrdc` is `true`. Static NR-DC is set up during PDU session establishment without any trigger, so the master gNB dials the secondary gNB from the configuration.
+- Dynamic NR-DC and Xn handover never use `xnDialIp` / `xnDialPort`. The target gNB is carried by the API trigger (see [API](#api)).
 
-The supported `NGAP` types are:
+### Transport
 
-1. `ngapType.NGAPPDUPresentInitiatingMessage`
+Every Xn procedure is one TCP round trip: the initiating gNB dials the peer, sends one `XnPdu`, waits up to 5 seconds for one `XnPdu` reply, and closes the connection (`xnRoundTrip` in `gnb/xn.go`).
 
-    1. `ngapType.ProcedureCodePDUSessionResourceSetup`: used for static NR-DC set up.
-    2. `ngapType.ProcedureCodePDUSessionResourceModifyIndicatio`n: used for dynamic NR-DC initial set up.
+```go
+type XnPdu struct {
+    ImsiLength uint16 // big-endian length of Imsi
+    Imsi       string
+    Data       []byte // NGAP message, or the procedure-specific reply
+}
+```
 
-2. `ngapType.NGAPPDUPresentSuccessfulOutcome`
+### Procedures
 
-    1. `ngapType.ProcedureCodePDUSessionResourceModifyIndication`: used for dynamic NR-DC final setup.
+The listener dispatches on the NGAP message type in `Data` (`xnInterfaceProcessor` in `gnb/xn.go`):
+
+| NGAP message | Procedure | Receiver |
+| - | - | - |
+| `PDUSessionResourceSetupRequest` | Static NR-DC setup | secondary gNB |
+| `PDUSessionResourceModifyIndication` | Dynamic NR-DC activation / deactivation | secondary gNB |
+| `PDUSessionResourceModifyConfirm` | Dynamic NR-DC activation: update the UL TEID of the XnUe | secondary gNB |
+| `HandoverRequest` | Xn handover preparation | target gNB |
+| `UEContextReleaseCommand` | Xn handover completion: release the UE at the source | source gNB |
+
+For the two NR-DC setup requests (`PDUSessionResourceSetupRequest` and `PDUSessionResourceModifyIndication`), the secondary gNB replies a JSON envelope instead of a bare payload:
+
+```go
+type xnDcResponse struct {
+    Data             []byte `json:"data"`                       // the procedure payload
+    RanDataPlaneIp   string `json:"ranDataPlaneIp,omitempty"`   // the secondary gNB's RAN data plane,
+    RanDataPlanePort int    `json:"ranDataPlanePort,omitempty"` // only when it accepts the UE
+}
+```
+
+The master gNB keeps the RAN data plane address in the `RanUe` (`dcRanDataPlane`) and sends it to the UE in the `tunnel update` message, so the UE does not configure the secondary gNB.
+
+### Xn peer of a UE
+
+A procedure that takes several Xn round trips must reach the same peer every time, so the peer is bound to the `RanUe` (`xnPeer`):
+
+- Dynamic NR-DC: the secondary gNB from the activation trigger is bound to the UE. The modify confirm and the later deactivation go to it, and it is cleared after deactivation. Once the secondary gNB has accepted the modify indication, the binding is kept even if the procedure fails later, because the secondary gNB holds an XnUe for the UE.
+- Xn handover (target gNB): the source gNB advertises its Xn address in the handover request container (`sourceXnIp` / `sourceXnPort`). The target gNB binds it to the incoming UE to send the `UEContextReleaseCommand` back, and clears it when the handover finishes.
+- Static NR-DC: at PDU session establishment no peer is bound, the configuration `xnDialIp` / `xnDialPort` is used. After NR-DC is turned off, turning it on again with `/api/gnb/ue/nrdc/target` binds the selected gNB, the same as dynamic NR-DC.
 
 ## UE types
 
@@ -77,16 +114,27 @@ The supported `NGAP` types are:
             amfUeNgapId int64
             ranUeNgapId int64
 
-            mobileIdentity5GS nasType.MobileIdentity5GS
+            mobileIdentity5GS *ie.MobileId5GS
 
-            ulTeid aper.OctetString
-            dlTeid aper.OctetString
+            ulTeid []byte
+            dlTeid []byte
 
             n1Conn           net.Conn
             dataPlaneAddress *net.UDPAddr
 
-            nrdcIndicator    bool
-            nrdcIndicatorMtx sync.Mutex
+            nrdcIndicator bool
+
+            ueSecurityCapabilities *ngapIe.UESecurityCapabilities
+
+            handoverState HandoverState
+
+            // Xn peer bound by an API trigger: the NRDC secondary gNB, or the source gNB of an incoming handover
+            xnPeer *xnPeer
+
+            // RAN data plane address of the NRDC secondary gNB, sent to the UE in the tunnel update message
+            dcRanDataPlane *model.TunnelUpdate
+
+            // ... completion channels and mutexes
         }
         ```
 
@@ -102,8 +150,8 @@ The supported `NGAP` types are:
         type XnUe struct {
             imsi string
 
-            ulTeid aper.OctetString
-            dlTeid aper.OctetString
+            ulTeid []byte
+            dlTeid []byte
 
             dataPlaneAddress *net.UDPAddr
         }
@@ -112,6 +160,129 @@ The supported `NGAP` types are:
     - Function
 
         XnUE is used to record the infomation about the UE offload from master gNB. XnUE will only handle **data plane** message for forwarding the packets between core network and UE.
+
+## API
+
+The gNB serves an HTTP API for the console at `api.ip` / `api.port` of its configuration, under the prefix `/api/gnb`. The routes are defined in `initApiRoutes` of `gnb/gnb.go`. All bodies are JSON, and every response has a `message` field.
+
+| Method | Path | Purpose |
+| - | - | - |
+| `GET` | `/api/gnb/info` | gNB information, RAN UEs, XnUEs and Xn interface |
+| `GET` | `/api/gnb/xn` | Xn listen address of the gNB |
+| `POST` | `/api/gnb/ue/nrdc` | Toggle NR-DC of a UE without a target |
+| `POST` | `/api/gnb/ue/nrdc/target` | Toggle NR-DC of a UE with the secondary gNB as target |
+| `POST` | `/api/gnb/ue/handover/target` | Xn handover of a UE to the target gNB |
+
+### `GET /api/gnb/info`
+
+Returns the gNB information:
+
+```json
+{
+    "message": "Get gNB info successful",
+    "gnbInfo": {
+        "gnbId": "000314",
+        "gnbName": "gNB-master",
+        "plmnId": "20893",
+        "snssai": { "sst": "1", "sd": "010203" },
+        "ranUeList": [ { "imsi": "imsi-208930000000001", "nrdcIndicator": false } ],
+        "xnUeList": [],
+        "xnInterface": {
+            "enable": true,
+            "listenIp": "10.0.1.2", "listenPort": 31415,
+            "dialIp": "", "dialPort": 0
+        }
+    }
+}
+```
+
+`dialIp` / `dialPort` is the configuration `xnDialIp` / `xnDialPort`, empty when not configured. Only a static NR-DC gNB uses it.
+
+### `GET /api/gnb/xn`
+
+Returns the Xn listen address, which another gNB uses as its Xn dial target:
+
+```json
+{
+    "message": "Get gNB Xn interface successful",
+    "xnInterface": { "enable": true, "listenIp": "10.0.1.3", "listenPort": 31415 }
+}
+```
+
+### `POST /api/gnb/ue/nrdc`
+
+Request:
+
+```json
+{ "imsi": "imsi-208930000000001" }
+```
+
+Toggles NR-DC of the UE without a target:
+
+- NR-DC on: deactivate. The master gNB releases the secondary gNB bound to the UE.
+- NR-DC off: only allowed on a static NR-DC gNB, which uses its configuration Xn peer. A dynamic NR-DC gNB rejects it with `400`, use `/api/gnb/ue/nrdc/target` instead.
+
+| Status | Meaning |
+| - | - |
+| `200` | NR-DC toggled |
+| `400` | Invalid body, or activation without a target on a dynamic NR-DC gNB |
+| `409` | Another NR-DC modify of the UE is in progress |
+| `404` | UE not found |
+| `409` | UE is in handover |
+| `500` | Modify procedure failed |
+
+### `POST /api/gnb/ue/nrdc/target`
+
+Request:
+
+```json
+{ "imsi": "imsi-208930000000001", "xnDialIp": "10.0.1.3", "xnDialPort": 31415 }
+```
+
+`xnDialIp` / `xnDialPort` is the Xn listen address of the secondary gNB (from its `/api/gnb/xn`).
+
+- NR-DC off: activate with this secondary gNB, and bind it to the UE.
+- NR-DC on: deactivate. The target must be the secondary gNB bound to the UE.
+
+| Status | Meaning |
+| - | - |
+| `200` | NR-DC toggled |
+| `400` | Invalid body or Xn dial target |
+| `404` | UE not found |
+| `409` | UE is in handover, another NR-DC modify of the UE is in progress, or deactivation targets another gNB than the bound secondary gNB |
+| `500` | Modify procedure failed |
+
+### `POST /api/gnb/ue/handover/target`
+
+Request:
+
+```json
+{ "imsi": "imsi-208930000000001", "xnDialIp": "10.0.1.3", "xnDialPort": 31415 }
+```
+
+`xnDialIp` / `xnDialPort` is the Xn listen address of the target gNB (from its `/api/gnb/xn`). The UE must be in single connection, this gNB must not be a static NR-DC gNB, and Xn must be enabled on this gNB.
+
+| Status | Meaning |
+| - | - |
+| `200` | Handover finished, the UE is released at this gNB |
+| `400` | Invalid body or Xn dial target, Xn disabled, the UE is in NR-DC, or this gNB is a static NR-DC gNB |
+| `404` | UE not found |
+| `409` | UE is already in a handover |
+| `500` | Handover failed |
+
+### Console relay
+
+The console does not talk to the Xn interface. Its API (prefix `/api/console`, JWT protected, see `console/openapi.yaml`) relays to the gNB API above, with the gNB API address (`ip` / `port`) in each request:
+
+| Console API | gNB API |
+| - | - |
+| `POST /api/console/gnb/info` | `GET /api/gnb/info` |
+| `POST /api/console/gnb/xn` | `GET /api/gnb/xn` |
+| `POST /api/console/gnb/ue/nrdc` | `POST /api/gnb/ue/nrdc` |
+| `POST /api/console/gnb/ue/nrdc/target` | `POST /api/gnb/ue/nrdc/target` |
+| `POST /api/console/gnb/ue/handover/target` | `POST /api/gnb/ue/handover/target` |
+
+For dynamic NR-DC and handover, the frontend first gets the target gNB's Xn address with `/api/console/gnb/xn`, then passes it as `xnDialIp` / `xnDialPort` to the source gNB.
 
 ## GTP Forwarding
 

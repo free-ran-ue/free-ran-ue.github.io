@@ -11,7 +11,7 @@
 
 Since the GTP port and the routing table will get in conflict, we can set up four namespaces for free5GC/Master RAN/Secondary RAN/UE, which means you don't need to bring up real machines.
 
-Here is the deployment of these three namespaces:
+Here is the deployment of these four namespaces:
 
 ![free-ran-ue-dc-namespace](../image/free-ran-ue-dc-namespace.png)
 
@@ -288,7 +288,7 @@ The configuration file `config/ue-dc-dynamic.yaml` has already been set up with 
     rtt min/avg/max/mdev = 3.706/3.926/4.252/0.206 ms
     ```
 
-    ICMP test with `ueTun0` via Secondary-gNB:
+    ICMP test with `ueTun0` to `1.1.1.1` (before DC enabled, it also goes via Master-gNB):
 
     ```bash
     ping -I ueTun0 1.1.1.1 -c 5
