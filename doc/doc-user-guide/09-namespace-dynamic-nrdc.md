@@ -154,7 +154,9 @@ Here is the deployment of these three namespaces:
 
 ## D. Start gNBs
 
-The configuration file `config/gnb.yaml` has already been set up with the environment values. No need to modify the configuration.
+The configuration files `config/gnb-dc-dynamic-master.yaml` and `config/gnb-dc-dynamic-secondary.yaml` have already been set up with the environment values. No need to modify the configuration.
+
+In dynamic NR-DC, no `xnDialIp` / `xnDialPort` is configured. The secondary gNB is selected in the console when turning on DC.
 
 - Master-gNB
 
@@ -172,13 +174,13 @@ The configuration file `config/gnb.yaml` has already been set up with the enviro
 
 - Secondary-gNB
 
-    1. Enter the Master-RAN namespace (under `free-ran-ue`)
+    1. Enter the Secondary-RAN namespace (under `free-ran-ue`)
 
         ```bash
         make dc-ns-sran
         ```
 
-    2. Start Master-gNB
+    2. Start Secondary-gNB
 
         ```bash
         ./build/free-ran-ue gnb -c config/gnb-dc-dynamic-secondary.yaml
@@ -313,13 +315,19 @@ The configuration file `config/ue-dc-dynamic.yaml` has already been set up with 
 
         ![free-ran-ue-gNB-info-non-dc](../image/free-ran-ue-gNB-info-non-dc.png)
 
-    2. Turn on the DC of UE:
+    2. Turn on the DC switch of the UE, select gNB-secondary as the secondary gNB and click `Activate DC`:
+
+        ![free-ran-ue-gNB-dc-select](../image/free-ran-ue-gNB-dc-select.png)
+
+    3. Check the DC of UE is turned on:
 
         ![free-ran-ue-gNB-info-dc](../image/free-ran-ue-gNB-info-dc.png)
 
-    3. Check XnUE exist in gNB-secondary:
+    4. Check XnUE exist in gNB-secondary:
 
         ![free-ran-ue-gNB-xnue](../image/free-ran-ue-gNB-xnue.png)
+
+    To turn off DC, turn off the DC switch of the UE. No selection is needed.
 
 5. After DC enabled:
 

@@ -145,11 +145,15 @@ Here is the deployment of these three namespaces:
 
     For creating a subscriber, please refer to: [Create Subscriber via Webconsole](https://free5gc.org/guide/Webconsole/Create-Subscriber-via-webconsole/)
 
+    Make sure there is a flow rule (e.g. `1.1.1.1/32`) under the network slice. The flow is moved to the secondary gNB in NR-DC.
+
     Make sure there is a flow rule (e.g. `1.1.1.1/32`) under the network slice.
 
 ## D. Start gNBs
 
-The configuration file `config/gnb.yaml` has already been set up with the environment values. No need to modify the configuration.
+The configuration files `config/gnb-dc-static-master.yaml` and `config/gnb-dc-static-secondary.yaml` have already been set up with the environment values. No need to modify the configuration.
+
+In static NR-DC, the master gNB dials the secondary gNB at `xnDialIp` / `xnDialPort` of its configuration (`10.0.1.3:31415`) when the UE establishes its PDU session.
 
 - Master-gNB
 
@@ -167,13 +171,13 @@ The configuration file `config/gnb.yaml` has already been set up with the enviro
 
 - Secondary-gNB
 
-    1. Enter the Master-RAN namespace (under `free-ran-ue`)
+    1. Enter the Secondary-RAN namespace (under `free-ran-ue`)
 
         ```bash
         make dc-ns-sran
         ```
 
-    2. Start Master-gNB
+    2. Start Secondary-gNB
 
         ```bash
         ./build/free-ran-ue gnb -c config/gnb-dc-static-secondary.yaml

@@ -96,7 +96,9 @@
 
     Ensure that the information matches your core network settings. For core network settings, please refer to: [Start free5GC](01-free5gc.md)
 
-    Please also pay attention to the `xnIp` and `xnPort` field, as these will be used for the Xn-interface between the gNBs.
+    Please also pay attention to the `xnListenIp` / `xnListenPort` field of the `xnInterface` section, which is the Xn address of the gNB used for the Xn-interface between the gNBs.
+
+    Dynamic NR-DC does not use `xnDialIp` / `xnDialPort`, which are only for static NR-DC. The secondary gNB is selected in the console when turning on DC, and the console passes its Xn address to the master gNB.
 
     Also noticed the fields `staticNrdc` that should be set as `false` for disabling static NR-DC.
 
@@ -248,13 +250,21 @@ ueTun0: flags=4305<UP,POINTOPOINT,RUNNING,NOARP,MULTICAST>  mtu 1500
 
         ![free-ran-ue-gNB-info-non-dc](../image/free-ran-ue-gNB-info-non-dc.png)
 
-    2. Turn on the DC of UE:
+    2. Turn on the DC switch of the UE, select the secondary gNB and click `Activate DC`:
+
+        ![free-ran-ue-gNB-dc-select](../image/free-ran-ue-gNB-dc-select.png)
+
+        Any online gNB with Xn enabled can be selected as the secondary gNB.
+
+    3. Check the DC of UE is turned on:
 
         ![free-ran-ue-gNB-info-dc](../image/free-ran-ue-gNB-info-dc.png)
 
-    3. Check XnUe is exist in secondary gNB:
+    4. Check XnUe is exist in secondary gNB:
 
         ![free-ran-ue-gNB-xnue](../image/free-ran-ue-gNB-xnue.png)
+
+    To turn off DC, turn off the DC switch of the UE. No selection is needed, the master gNB releases the secondary gNB used by the UE.
 
 - After DC enabled:
 

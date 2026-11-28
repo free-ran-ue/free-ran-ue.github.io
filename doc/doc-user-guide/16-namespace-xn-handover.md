@@ -154,6 +154,8 @@ The topology is the same as the [Dynamic NR-DC with Namespace](09-namespace-dyna
 
 The configuration files `config/gnb-ho-1.yaml` and `config/gnb-ho-2.yaml` have already been set up with the environment values. No need to modify the configuration.
 
+No `xnDialIp` / `xnDialPort` is configured. The target gNB is selected in the console, and the console passes its Xn address (`xnListenIp` / `xnListenPort`) to the source gNB.
+
 - gNB-ho-1
 
     1. Enter the RAN1 namespace (under `free-ran-ue`)

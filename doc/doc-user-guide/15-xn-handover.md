@@ -14,7 +14,7 @@
 >
 > - Xn handover is triggered from the console. The source gNB prepares the target gNB over the Xn interface, the UE moves its control plane and data plane to the target gNB, and the target gNB sends the **Path Switch Request** to the AMF.
 > - Only a UE in single connection can be handed over. Turn off DC of the UE before handover.
-> - The target gNB must be the Xn peer of the source gNB, which is the gNB that `xnDialIp` / `xnDialPort` points to.
+> - Any online gNB with Xn enabled can be selected as the target gNB. The console gets the Xn address (`xnListenIp` / `xnListenPort`) of the target gNB and passes it to the source gNB. Handover does not use `xnDialIp` / `xnDialPort` of the configuration, which are only for static NR-DC.
 
 ## A. Prerequisites
 
@@ -102,7 +102,7 @@
 
     Ensure that the information matches your core network settings. For core network settings, please refer to: [Start free5GC](01-free5gc.md)
 
-    Please also pay attention to the `xnInterface` section. The `xnDialIp` / `xnDialPort` of each gNB should point to the `xnListenIp` / `xnListenPort` of the other one, so that the UE can be handed over in both directions.
+    Please also pay attention to the `xnInterface` section. The `xnListenIp` / `xnListenPort` is the Xn address of the gNB, which the source gNB dials when the gNB is selected as the target gNB. It should be an address reachable from the other gNBs, not `0.0.0.0`.
 
     Also noticed the fields `staticNrdc` that should be set as `false`.
 

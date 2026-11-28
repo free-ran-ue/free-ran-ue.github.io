@@ -75,7 +75,10 @@
 
     Ensure that the information matches your core network settings. For core network settings, please refer to: [Start free5GC](01-free5gc.md)
 
-    Please also pay attention to the `xnIp` and `xnPort` field, as these will be used for the Xn-interface between the gNBs.
+    Please also pay attention to the `xnInterface` section, which is used for the Xn-interface between the gNBs:
+
+    - `xnListenIp` / `xnListenPort`: the Xn address of this gNB, which other gNBs dial.
+    - `xnDialIp` / `xnDialPort`: required for static NR-DC. Static NR-DC is set up automatically when the UE establishes its PDU session, so the master gNB dials the secondary gNB at this address, which should be the `xnListenIp` / `xnListenPort` of the secondary gNB.
 
     Also noticed the fields `staticNrdc` that should be set as `true` for enabling static NR-DC.
 
