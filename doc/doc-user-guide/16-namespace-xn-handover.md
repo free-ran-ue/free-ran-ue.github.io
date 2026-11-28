@@ -288,7 +288,7 @@ The configuration file `config/ue-ho.yaml` has already been set up with the envi
 
 4. Use console to hand over the UE from gNB-ho-1 to gNB-ho-2:
 
-    1. Enter gNB-ho-1's information page, the UE is listed in the RAN UE list:
+    1. Enter gNB-ho-1's information page (click `Open` on its card in the gNB page), the UE is listed in the RAN UEs list:
 
         ![free-ran-ue-gNB-ho-list](../image/free-ran-ue-gNB-ho-list.png)
 
@@ -321,7 +321,7 @@ The configuration file `config/ue-ho.yaml` has already been set up with the envi
 
 6. Use console to hand over the UE back from gNB-ho-2 to gNB-ho-1:
 
-    1. Enter gNB-ho-2's information page, the UE is listed in the RAN UE list.
+    1. Enter gNB-ho-2's information page, the UE is listed in the RAN UEs list.
     2. Click the `Handover` button of the UE, select gNB-ho-1 as the target gNB and click `Handover`.
 
 7. After handover back:

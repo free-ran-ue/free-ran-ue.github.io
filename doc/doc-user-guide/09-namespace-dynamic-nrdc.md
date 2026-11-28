@@ -311,7 +311,7 @@ The configuration file `config/ue-dc-dynamic.yaml` has already been set up with 
 
 4. Use console to start DC:
 
-    1. Enter gNB-master's information page:
+    1. Enter gNB-master's information page (click `Open` on its card in the gNB page), the UE is listed in the RAN UEs list with DC off:
 
         ![free-ran-ue-gNB-info-non-dc](../image/free-ran-ue-gNB-info-non-dc.png)
 
@@ -323,7 +323,7 @@ The configuration file `config/ue-dc-dynamic.yaml` has already been set up with 
 
         ![free-ran-ue-gNB-info-dc](../image/free-ran-ue-gNB-info-dc.png)
 
-    4. Check XnUE exist in gNB-secondary:
+    4. Check the UE is listed in the Xn UEs list of gNB-secondary:
 
         ![free-ran-ue-gNB-xnue](../image/free-ran-ue-gNB-xnue.png)
 

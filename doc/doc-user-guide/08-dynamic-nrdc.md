@@ -175,7 +175,7 @@
 
         ![free-ran-ue-gNB](../image/free-ran-ue-gNB.png)
 
-        Click the `Add gNB` button and enter the gNB's API IP and port based the configuration file. Add both the master gNB and the secondary gNB, because the secondary gNB is selected from the added gNBs when turning on DC:
+        Click the `Add gNB` button and enter the gNB's API IP and port based on the configuration file. Add both the master gNB and the secondary gNB, because the secondary gNB is selected from the added gNBs when turning on DC:
 
         ![free-ran-ue-gNB-add](../image/free-ran-ue-gNB-add.png)
 
@@ -246,7 +246,7 @@ ueTun0: flags=4305<UP,POINTOPOINT,RUNNING,NOARP,MULTICAST>  mtu 1500
 
 - Use console to start DC:
 
-    1. Enter master gNB's information page:
+    1. Enter master gNB's information page (click `Open` on its card in the gNB page), the UE is listed in the RAN UEs list with DC off:
 
         ![free-ran-ue-gNB-info-non-dc](../image/free-ran-ue-gNB-info-non-dc.png)
 
@@ -260,7 +260,7 @@ ueTun0: flags=4305<UP,POINTOPOINT,RUNNING,NOARP,MULTICAST>  mtu 1500
 
         ![free-ran-ue-gNB-info-dc](../image/free-ran-ue-gNB-info-dc.png)
 
-    4. Check XnUe is exist in secondary gNB:
+    4. Check the UE is listed in the Xn UEs list of the secondary gNB:
 
         ![free-ran-ue-gNB-xnue](../image/free-ran-ue-gNB-xnue.png)
 

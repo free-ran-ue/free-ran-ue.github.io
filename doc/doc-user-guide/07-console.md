@@ -1,7 +1,7 @@
 # Console
 
 > [!Note]
-> This is free-ran-ue management tool. The console will used to check the gNB and UE status and manually control UE's DC status.
+> This is free-ran-ue management tool. The console is used to check the gNB and UE status and manually trigger UE's DC and Xn handover.
 
 ## A. Prerequisites
 
@@ -115,32 +115,32 @@ Enter username and password:
 - username: `admin`
 - password: `free-ran-ue`
 
-Then you will see the dashboard:
+Then you will see the dashboard. It summarizes the online gNBs, RAN UEs, UEs with DC active and Xn UEs, and the radio map shows every added gNB with its UEs (the screenshot is taken after both gNBs are added and the UE has DC activated):
 
 ![free-ran-ue-dashboard](../image/free-ran-ue-dashboard.png)
 
 ## E. Add gNB
 
-Enter the gNB page:
+Enter the gNB page. Before any gNB is added, the page is empty:
 
 ![free-ran-ue-gNB](../image/free-ran-ue-gNB.png)
 
-Click the `Add gNB` button and enter the target gNB's API IP and port based the configuration file:
+Click the `Add gNB` button and enter the target gNB's API IP and port based on the configuration file:
 
 ![free-ran-ue-gNB-add](../image/free-ran-ue-gNB-add.png)
 
-Add success:
+Add success, the gNB is shown as a card with its address, PLMN and UE counts. Click `Open` on the card to enter the gNB's information page:
 
 ![free-ran-ue-gNB-add-success](../image/free-ran-ue-gNB-add-success.png)
 
 ## F. UE
 
-At UE page, you can see the UE which is connected to gNB or be XnUE at secondary gNB.
+At UE page, you can see every UE connected to a gNB, and the UEs served as Xn UE at a secondary gNB. Use the filter box to search by IMSI or gNB name.
 
-- RAN UE List means there is basic UE connection via gNB:
+- RAN UEs list means there is basic UE connection via gNB, and shows whether DC is enabled:
 
     ![free-ran-ue-ran-ue](../image/free-ran-ue-ran-ue.png)
 
-- Xn UE List means there is DC UE connection at gNB:
+- Xn UEs list means there is DC UE connection at the secondary gNB (the screenshot is taken after DC is activated):
 
     ![free-ran-ue-xn-ue](../image/free-ran-ue-xn-ue.png)

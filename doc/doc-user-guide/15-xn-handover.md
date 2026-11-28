@@ -179,7 +179,7 @@
 
         ![free-ran-ue-gNB](../image/free-ran-ue-gNB.png)
 
-        Click the `Add gNB` button and enter the API IP and port of both gNBs based the configuration file:
+        Click the `Add gNB` button and enter the API IP and port of both gNBs based on the configuration file:
 
         ![free-ran-ue-gNB-add](../image/free-ran-ue-gNB-add.png)
 
@@ -229,7 +229,7 @@ ueTun0: flags=4305<UP,POINTOPOINT,RUNNING,NOARP,MULTICAST>  mtu 1500
 
 - Use console to hand over the UE from gNB-ho-1 to gNB-ho-2:
 
-    1. Enter gNB-ho-1's information page, the UE is listed in the RAN UE list:
+    1. Enter gNB-ho-1's information page (click `Open` on its card in the gNB page), the UE is listed in the RAN UEs list:
 
         ![free-ran-ue-gNB-ho-list](../image/free-ran-ue-gNB-ho-list.png)
 
@@ -262,7 +262,7 @@ ueTun0: flags=4305<UP,POINTOPOINT,RUNNING,NOARP,MULTICAST>  mtu 1500
 
 - Use console to hand over the UE back from gNB-ho-2 to gNB-ho-1:
 
-    1. Enter gNB-ho-2's information page, the UE is listed in the RAN UE list.
+    1. Enter gNB-ho-2's information page, the UE is listed in the RAN UEs list.
     2. Click the `Handover` button of the UE, select gNB-ho-1 as the target gNB and click `Handover`.
 
 - After handover back:
