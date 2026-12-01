@@ -25,3 +25,4 @@ For dual connection, there will be addition data plane connections from core net
 4. [Static NR-DC](04-static-nr-dc.md)
 5. [Dynamic NR-DC](05-dynamic-nr-dc.md)
 6. [Xn Handover](06-xn-handover.md)
+7. [N2 Handover](07-n2-handover.md)

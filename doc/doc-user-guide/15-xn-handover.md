@@ -14,6 +14,7 @@
 >
 > - Xn handover is triggered from the console. The source gNB prepares the target gNB over the Xn interface, the UE moves its control plane and data plane to the target gNB, and the target gNB sends the **Path Switch Request** to the AMF.
 > - Only a UE in single connection can be handed over. Turn off DC of the UE before handover.
+> - The same environment also supports [N2 handover](17-n2-handover.md), which goes through the AMF instead of Xn. The console has an `Xn` and an `N2` button for the UE.
 > - Any online gNB with Xn enabled can be selected as the target gNB. The console gets the Xn address (`xnListenIp` / `xnListenPort`) of the target gNB and passes it to the source gNB. Handover does not use `xnDialIp` / `xnDialPort` of the configuration, which are only for static NR-DC.
 
 ## A. Prerequisites
@@ -233,7 +234,7 @@ ueTun0: flags=4305<UP,POINTOPOINT,RUNNING,NOARP,MULTICAST>  mtu 1500
 
         ![free-ran-ue-gNB-ho-list](../image/free-ran-ue-gNB-ho-list.png)
 
-    2. Click the `Handover` button of the UE, select gNB-ho-2 as the target gNB and click `Handover`:
+    2. Click the `Xn` button of the UE, select gNB-ho-2 as the target gNB and click `Handover`:
 
         ![free-ran-ue-gNB-ho](../image/free-ran-ue-gNB-ho.png)
 
@@ -263,7 +264,7 @@ ueTun0: flags=4305<UP,POINTOPOINT,RUNNING,NOARP,MULTICAST>  mtu 1500
 - Use console to hand over the UE back from gNB-ho-2 to gNB-ho-1:
 
     1. Enter gNB-ho-2's information page, the UE is listed in the RAN UEs list.
-    2. Click the `Handover` button of the UE, select gNB-ho-1 as the target gNB and click `Handover`.
+    2. Click the `Xn` button of the UE, select gNB-ho-1 as the target gNB and click `Handover`.
 
 - After handover back:
 

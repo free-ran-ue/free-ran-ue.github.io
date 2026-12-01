@@ -42,6 +42,10 @@ The gNB (RAN) establishes four fundamental connections:
     - **UE Registration**: Authenticates and registers the UE with the network
     - **PDU Session Establishment**: Creates data sessions for the UE's communication needs
 
+4. **N2 Handover with AMF**
+
+    - The gNB hands a UE over to another gNB through the AMF with `HandoverRequired` / `HandoverCommand` as the source gNB, and admits a UE with `HandoverRequest` / `HandoverRequestAcknowledge` / `HandoverNotify` as the target gNB. See [N2 Handover](07-n2-handover.md).
+
 ## Xn Interface
 
 The Xn interface carries the gNB-to-gNB procedures of NR-DC and Xn handover. Each gNB listens on the Xn address of its YAML configuration:
@@ -134,6 +138,12 @@ A procedure that takes several Xn round trips must reach the same peer every tim
             // RAN data plane address of the NRDC secondary gNB, sent to the UE in the tunnel update message
             dcRanDataPlane *model.TunnelUpdate
 
+            // result of an N2 handover preparation at the source gNB: the HANDOVER COMMAND, or the failure
+            handoverCommandChan chan handoverCommandResult
+
+            // the incoming handover is prepared over N2, so the target gNB ends it with HANDOVER NOTIFY
+            n2Handover bool
+
             // ... completion channels and mutexes
         }
         ```
@@ -172,6 +182,7 @@ The gNB serves an HTTP API for the console at `api.ip` / `api.port` of its confi
 | `POST` | `/api/gnb/ue/nrdc` | Toggle NR-DC of a UE without a target |
 | `POST` | `/api/gnb/ue/nrdc/target` | Toggle NR-DC of a UE with the secondary gNB as target |
 | `POST` | `/api/gnb/ue/handover/target` | Xn handover of a UE to the target gNB |
+| `POST` | `/api/gnb/ue/handover/n2` | N2 handover of a UE to the target gNB, through the AMF |
 
 ### `GET /api/gnb/info`
 
@@ -184,6 +195,7 @@ Returns the gNB information:
         "gnbId": "000314",
         "gnbName": "gNB-master",
         "plmnId": "20893",
+        "tac": "000001",
         "snssai": { "sst": "1", "sd": "010203" },
         "ranUeList": [ { "imsi": "imsi-208930000000001", "nrdcIndicator": false } ],
         "xnUeList": [],
@@ -197,6 +209,8 @@ Returns the gNB information:
 ```
 
 `dialIp` / `dialPort` is the configuration `xnDialIp` / `xnDialPort`, empty when not configured. Only a static NR-DC gNB uses it.
+
+`tac` is the TAC the gNB sent in its NG setup. Together with `gnbId` it identifies the gNB as the target of an N2 handover.
 
 ### `GET /api/gnb/xn`
 
@@ -270,6 +284,24 @@ Request:
 | `409` | UE is already in a handover |
 | `500` | Handover failed |
 
+### `POST /api/gnb/ue/handover/n2`
+
+Request:
+
+```json
+{ "imsi": "imsi-208930000000001", "targetGnbId": "314314", "targetTac": "000001" }
+```
+
+`targetGnbId` (3 or 4 bytes of hex) and `targetTac` (3 bytes of hex) identify the target gNB, as it sent them in its NG setup (from its `/api/gnb/info`). The handover goes through the AMF, so Xn does not need to be enabled. The UE must be in single connection, and this gNB must not be a static NR-DC gNB. Whether the target gNB is served by the same AMF or another AMF is decided by the core network.
+
+| Status | Meaning |
+| - | - |
+| `200` | Handover finished, the UE is released at this gNB |
+| `400` | Invalid body, invalid target gNB ID or TAC, the target gNB is this gNB, the UE is in NR-DC, or this gNB is a static NR-DC gNB |
+| `404` | UE not found |
+| `409` | UE is already in a handover |
+| `500` | Handover failed, e.g. handover preparation failure from the AMF or no handover command within `HANDOVER_TIMEOUT` |
+
 ### Console relay
 
 The console does not talk to the Xn interface. Its API (prefix `/api/console`, JWT protected, see `console/openapi.yaml`) relays to the gNB API above, with the gNB API address (`ip` / `port`) in each request:
@@ -281,8 +313,9 @@ The console does not talk to the Xn interface. Its API (prefix `/api/console`, J
 | `POST /api/console/gnb/ue/nrdc` | `POST /api/gnb/ue/nrdc` |
 | `POST /api/console/gnb/ue/nrdc/target` | `POST /api/gnb/ue/nrdc/target` |
 | `POST /api/console/gnb/ue/handover/target` | `POST /api/gnb/ue/handover/target` |
+| `POST /api/console/gnb/ue/handover/n2` | `POST /api/gnb/ue/handover/n2` |
 
-For dynamic NR-DC and handover, the frontend first gets the target gNB's Xn address with `/api/console/gnb/xn`, then passes it as `xnDialIp` / `xnDialPort` to the source gNB.
+For dynamic NR-DC and Xn handover, the frontend first gets the target gNB's Xn address with `/api/console/gnb/xn`, then passes it as `xnDialIp` / `xnDialPort` to the source gNB. For N2 handover, the frontend passes the target gNB's `gnbId` / `tac` from its gNB information as `targetGnbId` / `targetTac`.
 
 ## GTP Forwarding
 

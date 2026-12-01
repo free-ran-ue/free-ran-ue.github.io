@@ -7,6 +7,9 @@
 >
 > For detailed namespace implementation, please refer to this implementation article: [Namespace-Based GTP5G Conflict Resolution for free5GC and PacketRusher](https://free5gc.org/blog/20250430/20250430/).
 
+> [!Note]
+> The same environment also supports N2 handover through the AMF, please refer to [N2 Handover with Namespace](18-namespace-n2-handover.md).
+
 ## Architecture Overview
 
 Since the GTP port and the routing table will get in conflict, we can set up four namespaces for free5GC/RAN1/RAN2/UE, which means you don't need to bring up real machines.
@@ -292,7 +295,7 @@ The configuration file `config/ue-ho.yaml` has already been set up with the envi
 
         ![free-ran-ue-gNB-ho-list](../image/free-ran-ue-gNB-ho-list.png)
 
-    2. Click the `Handover` button of the UE, select gNB-ho-2 as the target gNB and click `Handover`:
+    2. Click the `Xn` button of the UE, select gNB-ho-2 as the target gNB and click `Handover`:
 
         ![free-ran-ue-gNB-ho](../image/free-ran-ue-gNB-ho.png)
 
@@ -322,7 +325,7 @@ The configuration file `config/ue-ho.yaml` has already been set up with the envi
 6. Use console to hand over the UE back from gNB-ho-2 to gNB-ho-1:
 
     1. Enter gNB-ho-2's information page, the UE is listed in the RAN UEs list.
-    2. Click the `Handover` button of the UE, select gNB-ho-1 as the target gNB and click `Handover`.
+    2. Click the `Xn` button of the UE, select gNB-ho-1 as the target gNB and click `Handover`.
 
 7. After handover back:
 

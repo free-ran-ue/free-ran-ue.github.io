@@ -1,7 +1,7 @@
 # Console
 
 > [!Note]
-> This is free-ran-ue management tool. The console is used to check the gNB and UE status and manually trigger UE's DC and Xn handover.
+> This is free-ran-ue management tool. The console is used to check the gNB and UE status and manually trigger UE's DC and handover (Xn or N2).
 
 ## A. Prerequisites
 

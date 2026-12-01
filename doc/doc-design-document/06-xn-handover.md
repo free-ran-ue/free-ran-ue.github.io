@@ -45,7 +45,7 @@ The UE must be in single connection: a UE in NR-DC, or a UE on a static NR-DC gN
 2. Send the `HandoverRequest` to the target gNB with one Xn round trip. The `SourceToTargetTransparentContainer` carries:
 
     ```go
-    type xnHandoverContext struct {
+    type handoverContainer struct {
         MobileIdentity5GS string `json:"mobileIdentity5GS"`
 
         SourceXnIp   string `json:"sourceXnIp,omitempty"`
@@ -62,11 +62,11 @@ The UE must be in single connection: a UE in NR-DC, or a UE on a static NR-DC gN
     handover command {"ranControlPlaneIp":"10.0.2.1","ranControlPlanePort":31413,"ranDataPlaneIp":"10.0.2.1","ranDataPlanePort":31414}
     ```
 
-5. Wait for the `UEContextReleaseCommand` from the target gNB (up to `2 * HANDOVER_TIMEOUT`), then release the UE locally.
+5. Wait for the `UEContextReleaseCommand` from the target gNB (up to `2 * HANDOVER_TIMEOUT`), then release the UE locally. Steps 4 and 5 are shared with [N2 handover](07-n2-handover.md) (`handOverUe`), which only differs in where the release comes from.
 
 ### At target gNB
 
-1. `xnHandoverRequestProcessor`: admit the UE from the `HandoverRequest` (AMF UE NGAP ID, UL TEID, UE security capabilities, mobile identity), allocate a RAN UE NGAP ID and a DL TEID, and bind the source gNB's Xn address from the container to the `RanUe`. A request without `sourceXnPort` is rejected. An empty or unspecified (`0.0.0.0`) `sourceXnIp` falls back to the IP the Xn request came from.
+1. `xnHandoverRequestProcessor`: admit the UE from the `HandoverRequest` (`newIncomingHandoverUe`, shared with N2 handover) (AMF UE NGAP ID, UL TEID, UE security capabilities, mobile identity), allocate a RAN UE NGAP ID and a DL TEID, and bind the source gNB's Xn address from the container to the `RanUe`. A request without `sourceXnPort` is rejected. An empty or unspecified (`0.0.0.0`) `sourceXnIp` falls back to the IP the Xn request came from.
 2. Keep the UE as pending, and reply the `HandoverRequestAcknowledge` with the DL TEID and the `HandoverCommand`. A pending UE that does not arrive within `HANDOVER_TIMEOUT` is released.
 3. `handleHandoverInConnection`: the UE connects to the RAN control plane with `handover complete <imsi>`, and the pending UE becomes a served UE.
 4. `processPathSwitch`: send the `PathSwitchRequest` with the new DL TEID to the AMF, and wait for the `PathSwitchRequestAcknowledge` (up to `HANDOVER_TIMEOUT`).
