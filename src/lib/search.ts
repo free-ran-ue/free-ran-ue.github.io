@@ -7,11 +7,14 @@ import { createElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { flatPages, fileToRoute, HOME_FILE } from '@/content/nav'
 import type { PageModule } from '@/content/pages'
+import { I18nProvider, type Lang } from '@/i18n'
 
 export interface SearchEntry {
   route: string
   id: string
   section: string
+  /** `NavSection.id`; empty for the home page */
+  sectionId: string
   pageTitle: string
   heading: string
   text: string
@@ -19,27 +22,35 @@ export interface SearchEntry {
   snippet?: string
 }
 
-let cached: Promise<SearchEntry[]> | undefined
+const cached = new Map<Lang, Promise<SearchEntry[]>>()
 
-export function loadSearchIndex(): Promise<SearchEntry[]> {
-  cached ??= build()
-  return cached
+/** Index of the pages as shown in `lang`: Chinese translations where they exist. */
+export function loadSearchIndex(lang: Lang): Promise<SearchEntry[]> {
+  let index = cached.get(lang)
+  if (!index) cached.set(lang, (index = build(lang)))
+  return index
 }
 
-async function build(): Promise<SearchEntry[]> {
-  const [{ renderToStaticMarkup }, modules] = await Promise.all([
-    import('react-dom/server'),
-    Promise.resolve(import.meta.glob<PageModule>('../pages/**/*.tsx')),
-  ])
+const enModules = import.meta.glob<PageModule>('../pages/**/*.tsx')
+const zhModules = import.meta.glob<PageModule>('../pages-zh/**/*.tsx')
+
+async function build(lang: Lang): Promise<SearchEntry[]> {
+  const { renderToStaticMarkup } = await import('react-dom/server')
   const files = [HOME_FILE, ...new Set(flatPages.map((p) => p.file))]
   const entries: SearchEntry[] = []
 
   await Promise.all(
     files.map(async (file) => {
-      const load = modules[`../pages/${file}.tsx`]
+      const load =
+        (lang === 'zh' && zhModules[`../pages-zh/${file}.tsx`]) || enModules[`../pages/${file}.tsx`]
       if (!load) return
       const mod = await load()
-      const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(mod.default)))
+      const html = renderToStaticMarkup(
+        createElement(I18nProvider, {
+          initial: lang,
+          children: createElement(MemoryRouter, null, createElement(mod.default)),
+        }),
+      )
       const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
       doc.querySelectorAll('.heading-anchor, .code-head, .callout-title').forEach((n) => n.remove())
       doc.body
@@ -52,8 +63,9 @@ async function build(): Promise<SearchEntry[]> {
           : (page?.section.title ?? 'Home')
       const pageTitle = mod.title || page?.title || 'free-ran-ue'
       const route = fileToRoute(file)
+      const sectionId = page?.section.id ?? ''
 
-      let cur: SearchEntry = { route, id: '', section, pageTitle, heading: pageTitle, text: '' }
+      let cur: SearchEntry = { route, id: '', section, sectionId, pageTitle, heading: pageTitle, text: '' }
       const flush = () => {
         cur.text = cur.text.replace(/\s+/g, ' ').trim()
         if (cur.text || cur.id) entries.push(cur)
@@ -65,6 +77,7 @@ async function build(): Promise<SearchEntry[]> {
             route,
             id: node.tagName === 'H1' ? '' : node.id,
             section,
+            sectionId,
             pageTitle,
             heading: node.textContent?.trim() ?? '',
             text: '',

@@ -152,6 +152,18 @@ kbd {
   background: var(--panel);
 }
 
+/* language toggle: icon + target language label */
+.icon-btn.lang-btn {
+  display: inline-flex;
+  gap: 0.35rem;
+  width: auto;
+  padding: 0 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
 .pulse-dot {
   position: relative;
   display: inline-block;

@@ -5,19 +5,8 @@ import { usePages } from '@/content/pages'
 import { GITHUB_REPO } from '@/lib/ui'
 import { Icon, type IconName } from '@/components/Icon'
 import { NetworkTopology } from '@/components/NetworkTopology'
-
-const CAPABILITIES = [
-  'UE Registration',
-  'PDU Session',
-  'NR-DC',
-  'Xn Handover',
-  'N2 Handover',
-  'Userspace GTP-U',
-  'Multiple UEs',
-  'Namespace',
-  'Docker',
-  'Helm',
-]
+import { navLabel, sectionTitle, useI18n } from '@/i18n'
+import { Rich } from '@/i18n/Rich'
 
 const SECTION_ICON: Record<string, IconName> = {
   'user-guide': 'terminal',
@@ -26,11 +15,12 @@ const SECTION_ICON: Record<string, IconName> = {
   contributors: 'users',
 }
 
+/** Terminal lines; `comment` entries name a key of `t.home.terminal`. */
 const QUICKSTART: { kind: 'cmd' | 'comment'; text: string }[] = [
-  { kind: 'comment', text: '# Clone and build' },
+  { kind: 'comment', text: 'build' },
   { kind: 'cmd', text: 'git clone https://github.com/free-ran-ue/free-ran-ue.git' },
   { kind: 'cmd', text: 'cd free-ran-ue && make' },
-  { kind: 'comment', text: '# Start gNB, UE and the console' },
+  { kind: 'comment', text: 'start' },
   { kind: 'cmd', text: './build/free-ran-ue gnb -c config/gnb.yaml' },
   { kind: 'cmd', text: './build/free-ran-ue ue -c config/ue.yaml' },
   { kind: 'cmd', text: './build/free-ran-ue console -c config/console.yaml' },
@@ -40,6 +30,8 @@ function SectionCard({ section, index }: { section: NavSection; index: number })
   const pages = flatPages.filter((p) => p.section === section)
   const count = new Set(pages.map((p) => p.route)).size
   const highlights = pages.filter((p) => p.route !== fileToRoute(section.file)).slice(0, 4)
+  const { t } = useI18n()
+  const copy = t.sections[section.id]
   return (
     <Link to={fileToRoute(section.file)} className="explore-card">
       <div className="explore-head">
@@ -48,21 +40,19 @@ function SectionCard({ section, index }: { section: NavSection; index: number })
         </span>
         <span className="explore-index">0{index + 1}</span>
       </div>
-      <h3>{section.title}</h3>
-      <p>{section.blurb}</p>
+      <h3>{sectionTitle(t, section.id, section.title)}</h3>
+      <p>{copy?.blurb ?? section.blurb}</p>
       {section.id !== 'contributors' && (
         <ul>
           {highlights.map((p) => (
-            <li key={p.route}>{p.title}</li>
+            <li key={p.route}>{navLabel(t, section.id, p.title)}</li>
           ))}
         </ul>
       )}
       <div className="explore-foot">
-        <span>
-          {count} {count === 1 ? 'page' : 'pages'}
-        </span>
+        <span>{t.home.pages(count)}</span>
         <span className="explore-go">
-          Open <Icon name="arrowRight" />
+          {t.home.open} <Icon name="arrowRight" />
         </span>
       </div>
     </Link>
@@ -71,11 +61,16 @@ function SectionCard({ section, index }: { section: NavSection; index: number })
 
 export function Home() {
   const HomeContent = usePages().get('index')
+  const { t } = useI18n()
+  const h = t.home
 
   useEffect(() => {
-    document.title = 'free-ran-ue — RAN/UE Simulation Tool'
     window.scrollTo({ top: 0 })
   }, [])
+
+  useEffect(() => {
+    document.title = h.docTitle
+  }, [h])
 
   return (
     <main className="home">
@@ -90,18 +85,17 @@ export function Home() {
         <div className="hero-inner">
           <div className="hero-copy">
             <span className="eyebrow">
-              <span className="pulse-dot" /> Open-source 5G RAN/UE Simulator
+              <span className="pulse-dot" /> {h.eyebrow}
             </span>
             <p className="hero-title">
               <span className="grad-text">free-ran-ue</span>
             </p>
             <p className="hero-lead">
-              A next-generation RAN/UE simulator for <strong>free5GC</strong> — with <strong>NR-DC</strong>,{' '}
-              <strong>Xn / N2 handover</strong> and a <strong>userspace GTP-U</strong> data plane.
+              <Rich text={h.lead} />
             </p>
             <div className="hero-ctas">
               <Link to="/doc-user-guide/" className="btn btn-primary">
-                Get Started <Icon name="arrowRight" />
+                {h.getStarted} <Icon name="arrowRight" />
               </Link>
               <Link to="/doc-5g-core-book/en/" className="btn btn-ghost">
                 <Icon name="book" /> 5G Core Book
@@ -110,8 +104,8 @@ export function Home() {
                 <Icon name="github" /> GitHub
               </a>
             </div>
-            <ul className="capabilities" aria-label="Capabilities">
-              {CAPABILITIES.map((c) => (
+            <ul className="capabilities" aria-label={h.capabilitiesLabel}>
+              {h.capabilities.map((c) => (
                 <li key={c}>{c}</li>
               ))}
             </ul>
@@ -133,15 +127,15 @@ export function Home() {
               <NetworkTopology />
               <div className="console-stats">
                 <div>
-                  <span>Control plane</span>
+                  <span>{h.stats.controlPlane}</span>
                   <strong>NGAP · NAS</strong>
                 </div>
                 <div>
-                  <span>Data plane</span>
-                  <strong>GTP-U (userspace)</strong>
+                  <span>{h.stats.dataPlane}</span>
+                  <strong>{h.stats.dataPlaneValue}</strong>
                 </div>
                 <div>
-                  <span>Mobility</span>
+                  <span>{h.stats.mobility}</span>
                   <strong>Xn · N2 HO</strong>
                 </div>
               </div>
@@ -153,7 +147,7 @@ export function Home() {
       {/* ----------------------------------------------------------- about */}
       <section className="home-section">
         <div className="section-head">
-          <span className="kicker">// 01 · overview</span>
+          <span className="kicker">{h.overviewKicker}</span>
         </div>
         <div className="home-about markdown">
           <Suspense fallback={null}>{HomeContent && <HomeContent />}</Suspense>
@@ -163,19 +157,16 @@ export function Home() {
       {/* ------------------------------------------------------ quickstart */}
       <section className="home-section quickstart">
         <div className="quickstart-copy">
-          <span className="kicker">// 02 · quick start</span>
-          <h2>From clone to connected UE in a few commands.</h2>
+          <span className="kicker">{h.quickstartKicker}</span>
+          <h2>{h.quickstartTitle}</h2>
           <p>
-            Build a single binary, point the gNB and UE at your free5GC core, and watch the PDU session come
-            up. Prefer one host? <Link to="/doc-user-guide/13-frush/">frush</Link> starts the core network and
-            gNB/UE together, and the <Link to="/doc-user-guide/03-namespace-free-ran-ue/">namespace</Link>{' '}
-            guides keep everything on a single machine.
+            <Rich text={h.quickstartText} />
           </p>
           <Link to="/doc-user-guide/02-free-ran-ue/" className="btn btn-primary">
-            Read the setup guide <Icon name="arrowRight" />
+            {h.quickstartButton} <Icon name="arrowRight" />
           </Link>
         </div>
-        <div className="terminal" role="img" aria-label="Quick start commands">
+        <div className="terminal" role="img" aria-label={h.quickstartLabel}>
           <div className="console-bar">
             <span className="code-dots" aria-hidden="true">
               <i />
@@ -192,7 +183,7 @@ export function Home() {
                 style={{ animationDelay: `${0.25 + i * 0.35}s` }}
               >
                 {l.kind === 'cmd' && <span className="t-prompt">$ </span>}
-                {l.text}
+                {l.kind === 'comment' ? h.terminal[l.text as keyof typeof h.terminal] : l.text}
                 {'\n'}
               </span>
             ))}
@@ -210,8 +201,8 @@ export function Home() {
       {/* --------------------------------------------------------- explore */}
       <section className="home-section">
         <div className="section-head">
-          <span className="kicker">// 03 · explore</span>
-          <h2>Everything you need to run a 5G lab.</h2>
+          <span className="kicker">{h.exploreKicker}</span>
+          <h2>{h.exploreTitle}</h2>
         </div>
         <div className="explore-grid">
           {sections.map((s, i) => (
@@ -224,14 +215,14 @@ export function Home() {
       <section className="home-cta">
         <div className="cta-inner">
           <Icon name="signal" size={28} />
-          <h2>Ready to bring up your first gNB?</h2>
-          <p>Follow the User Guide, or contribute on GitHub — pull requests are welcome.</p>
+          <h2>{h.ctaTitle}</h2>
+          <p>{h.ctaText}</p>
           <div className="hero-ctas">
             <Link to="/doc-user-guide/" className="btn btn-primary">
-              Open User Guide <Icon name="arrowRight" />
+              {h.ctaGuide} <Icon name="arrowRight" />
             </Link>
             <Link to="/doc-contributors/" className="btn btn-ghost">
-              <Icon name="users" /> Contributors
+              <Icon name="users" /> {sectionTitle(t, 'contributors', 'Contributors')}
             </Link>
           </div>
         </div>

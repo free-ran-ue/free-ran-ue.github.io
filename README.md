@@ -61,6 +61,25 @@ scripts/prerender.ts  # renders every route to static HTML + strict content chec
 
 `pnpm build` fails if a page is missing from the navigation or an internal link / `#anchor` is broken.
 
+## Translations (EN / 中文)
+
+The whole site (interface and the User Guide / Design Document / Contributors pages) switches between
+English and Traditional Chinese with the language button in the header. The choice is saved in the browser;
+first-time visitors get Chinese if their browser prefers `zh-*`.
+
+- `src/i18n/en.ts` is the reference dictionary; `src/i18n/zh.ts` must have the same keys
+  (`pnpm build` fails on a missing or extra key).
+- Strings marked *rich* accept `**bold**`, `` `code` `` and `[label](/route/)` links.
+- Sidebar labels are translated through `nav` in `zh.ts`, keyed by the English label in
+  `src/content/nav.ts`; labels without an entry stay in English.
+- The 5G Core Book is already bilingual, so it is not translated and the header button is
+  hidden on its pages.
+- Page content: the Chinese version of `src/pages/<id>.tsx` lives in `src/pages-zh/<id>.tsx`.
+  A page without a Chinese file is shown in English. When you change an English page, update its
+  Chinese file too: `pnpm build` fails unless both have the same heading ids, links, images,
+  code blocks, inline code, and the same number of list items, table cells and callouts — only the
+  prose may differ.
+
 ## Deployment
 
 Pushing to `main` runs `.github/workflows/gh-deploy.yaml`, which builds the site and publishes `dist/`

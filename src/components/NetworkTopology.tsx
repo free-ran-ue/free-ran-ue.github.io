@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n'
 /**
  * Animated hero illustration: UEs attach over the air to a master and a secondary
  * gNB (NR-DC), gNBs talk over Xn and reach the 5G core over N2 / N3.
@@ -27,13 +28,9 @@ const backhaul = [
 ]
 
 export function NetworkTopology() {
+  const { t } = useI18n()
   return (
-    <svg
-      className="topology"
-      viewBox="0 52 600 332"
-      role="img"
-      aria-label="UE, gNB and 5G core network topology with NR-DC"
-    >
+    <svg className="topology" viewBox="0 52 600 332" role="img" aria-label={t.home.topologyLabel}>
       <defs>
         <linearGradient id="tp-core" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="var(--accent)" stopOpacity="0.22" />

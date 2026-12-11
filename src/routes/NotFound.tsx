@@ -1,21 +1,23 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '@/components/Icon'
+import { useI18n } from '@/i18n'
 
 export function NotFound() {
+  const { t } = useI18n()
   useEffect(() => {
-    document.title = 'Page not found - free-ran-ue'
-  }, [])
+    document.title = t.notFound.docTitle
+  }, [t])
   return (
     <main className="not-found">
       <div className="nf-code" aria-hidden="true">
         404
       </div>
-      <p className="nf-kicker">// SIGNAL LOST</p>
-      <h1>This page has no coverage.</h1>
-      <p>The page you are looking for does not exist or has moved.</p>
+      <p className="nf-kicker">{t.notFound.kicker}</p>
+      <h1>{t.notFound.title}</h1>
+      <p>{t.notFound.text}</p>
       <Link to="/" className="btn btn-primary">
-        <Icon name="arrowLeft" /> Back to home
+        <Icon name="arrowLeft" /> {t.notFound.back}
       </Link>
     </main>
   )

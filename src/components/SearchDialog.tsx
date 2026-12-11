@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { loadSearchIndex, searchIndex, type SearchEntry } from '@/lib/search'
 import { Icon } from '@/components/Icon'
+import { sectionTitle, useI18n, type Dict } from '@/i18n'
 
 function Highlight({ text, terms }: { text: string; terms: string[] }) {
   if (!terms.length) return <>{text}</>
@@ -9,7 +10,16 @@ function Highlight({ text, terms }: { text: string; terms: string[] }) {
   return <>{text.split(re).map((part, i) => (i % 2 === 1 ? <mark key={i}>{part}</mark> : part))}</>
 }
 
+/** Result's section label in the UI language; the bilingual book keeps its own label. */
+const sectionLabel = (t: Dict, r: SearchEntry) =>
+  !r.sectionId
+    ? t.search.home
+    : r.sectionId === '5g-core-book'
+      ? r.section
+      : sectionTitle(t, r.sectionId, r.section)
+
 export function SearchDialog({ onClose }: { onClose: () => void }) {
+  const { t, lang } = useI18n()
   const [index, setIndex] = useState<SearchEntry[]>()
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
@@ -19,7 +29,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     input.current?.focus()
-    void loadSearchIndex().then(setIndex)
+    void loadSearchIndex(lang).then(setIndex)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
@@ -43,7 +53,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
       <div
         className="search-panel"
         role="dialog"
-        aria-label="Search documentation"
+        aria-label={t.search.dialog}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="search-input">
@@ -51,7 +61,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
           <input
             ref={input}
             value={query}
-            placeholder="Search guides, design docs and the 5G Core Book…"
+            placeholder={t.search.placeholder}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') onClose()
@@ -68,14 +78,12 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <ul className="search-results" ref={list}>
-          {!index && <li className="search-empty">Indexing documentation…</li>}
+          {!index && <li className="search-empty">{t.search.indexing}</li>}
           {index && query.trim() && results.length === 0 && (
-            <li className="search-empty">No results for “{query}”</li>
+            <li className="search-empty">{t.search.noResults(query)}</li>
           )}
           {index && !query.trim() && (
-            <li className="search-empty">
-              Type to search {new Set(index.map((e) => e.route)).size} pages. Use ↑ ↓ to move, Enter to open.
-            </li>
+            <li className="search-empty">{t.search.hint(new Set(index.map((e) => e.route)).size)}</li>
           )}
           {results.map((r, i) => (
             <li
@@ -84,7 +92,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
               onMouseEnter={() => setCursor(i)}
             >
               <button type="button" onClick={() => go(r)}>
-                <span className="sr-section">{r.section}</span>
+                <span className="sr-section">{sectionLabel(t, r)}</span>
                 <span className="sr-title">
                   <Highlight text={r.pageTitle} terms={terms} />
                   {r.heading !== r.pageTitle && (

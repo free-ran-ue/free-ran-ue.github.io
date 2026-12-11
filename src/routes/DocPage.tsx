@@ -7,6 +7,7 @@ import { Sidebar } from '@/components/Sidebar'
 import { Toc, type TocItem } from '@/components/Toc'
 import { Pager } from '@/components/Pager'
 import { Icon } from '@/components/Icon'
+import { navLabel, sectionTitle, useI18n } from '@/i18n'
 
 function Ready({ onReady }: { onReady: () => void }) {
   useEffect(onReady, [onReady])
@@ -44,9 +45,14 @@ function ReadingProgress() {
 }
 
 export function DocPage({ page }: { page: FlatPage }) {
-  const Page = usePages().get(page.file)
+  const pages = usePages()
   const { hash } = useLocation()
   const { navOpen, setNavOpen } = useUi()
+  const { t, lang: uiLang } = useI18n()
+  // Chinese UI shows the translation from src/pages-zh/ when there is one
+  const zh = uiLang === 'zh' && pages.hasZh(page.file)
+  const Page = pages.get(page.file, uiLang)
+  const shownRoute = useRef<string>(undefined)
   const article = useRef<HTMLElement>(null)
   const [toc, setToc] = useState<TocItem[]>([])
   const alt = alternateLanguage(page.route)
@@ -66,6 +72,9 @@ export function DocPage({ page }: { page: FlatPage }) {
     setToc(items)
     const title = root.querySelector('h1')?.textContent
     document.title = page.route === '/' ? 'free-ran-ue' : `${title ?? page.title} - free-ran-ue`
+    // a language switch re-renders the same page: keep the reading position
+    if (shownRoute.current === page.route) return
+    shownRoute.current = page.route
     const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
     if (target) target.scrollIntoView({ block: 'start' })
     else window.scrollTo({ top: 0 })
@@ -86,17 +95,19 @@ export function DocPage({ page }: { page: FlatPage }) {
 
       <main className="doc-main" id="content">
         <div className="doc-topbar">
-          <nav className="breadcrumbs" aria-label="Breadcrumb">
-            <Link to={fileToRoute(page.section.file)}>{page.section.title}</Link>
-            {page.trail.map((t) => (
-              <span key={t}>
+          <nav className="breadcrumbs" aria-label={t.doc.breadcrumb}>
+            <Link to={fileToRoute(page.section.file)}>
+              {sectionTitle(t, page.section.id, page.section.title)}
+            </Link>
+            {page.trail.map((crumb) => (
+              <span key={crumb}>
                 <Icon name="chevron" size={12} />
-                {t}
+                {navLabel(t, page.section.id, crumb)}
               </span>
             ))}
           </nav>
           {alt && (
-            <div className="lang-switch" role="group" aria-label="Book language">
+            <div className="lang-switch" role="group" aria-label={t.doc.bookLanguage}>
               {lang === 'en' ? <span className="is-active">EN</span> : <Link to={alt.route}>EN</Link>}
               {lang === 'zh' ? <span className="is-active">中文</span> : <Link to={alt.route}>中文</Link>}
             </div>
@@ -104,7 +115,7 @@ export function DocPage({ page }: { page: FlatPage }) {
         </div>
 
         <article ref={article} className={`markdown section-${page.section.id}`}>
-          <Suspense key={page.route} fallback={<Skeleton />}>
+          <Suspense key={`${page.route}:${zh ? 'zh' : 'en'}`} fallback={<Skeleton />}>
             {Page && <Page />}
             <Ready onReady={onReady} />
           </Suspense>
@@ -112,11 +123,11 @@ export function DocPage({ page }: { page: FlatPage }) {
 
         <div className="doc-actions">
           <a
-            href={`${SITE_REPO}/edit/main/src/pages/${page.file}.tsx`}
+            href={`${SITE_REPO}/edit/main/src/${zh ? 'pages-zh' : 'pages'}/${page.file}.tsx`}
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Icon name="edit" /> Edit this page on GitHub
+            <Icon name="edit" /> {t.doc.edit}
           </a>
         </div>
 

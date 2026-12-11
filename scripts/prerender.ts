@@ -4,6 +4,7 @@
  *     (same URLs as the former MkDocs site, real HTML for search engines, no 404s on GitHub Pages)
  *  2. strict content check: every page is in the navigation, every internal link points to an
  *     existing page and heading — the build fails otherwise
+ *     and every Chinese translation in `src/pages-zh/` matches its English page (see `checkZh`)
  *  3. writes `404.html` (SPA fallback), `sitemap.xml` and `.nojekyll`
  */
 import fs from 'node:fs'
@@ -19,7 +20,9 @@ const ssr = (await import(pathToFileURL(path.join(ssrDir, 'entry-server.js')).hr
   render: (url: string) => { html: string; title: string; description: string }
   routes: string[]
   pageIds: string[]
+  zhPageIds: string[]
   navIds: string[]
+  renderPage: (id: string, lang: 'en' | 'zh') => string
 }
 
 const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
@@ -53,6 +56,15 @@ for (const id of ssr.pageIds)
 for (const id of nav)
   if (!ssr.pageIds.includes(id))
     problems.push(`src/content/nav.ts lists "${id}" but src/pages/${id}.tsx does not exist`)
+
+// -- Chinese translations: same page set, and nothing but prose may differ from the English page
+for (const id of ssr.zhPageIds) {
+  if (!ssr.pageIds.includes(id)) {
+    problems.push(`src/pages-zh/${id}.tsx has no English page src/pages/${id}.tsx`)
+    continue
+  }
+  problems.push(...checkZh(id, ssr.renderPage(id, 'en'), ssr.renderPage(id, 'zh')))
+}
 
 // -- render
 const rendered = new Map<string, string>()
@@ -92,6 +104,47 @@ for (const [route, html] of rendered) {
   }
 }
 
+/**
+ * A translation may only change prose. Everything a reader copies, follows or looks at must be
+ * identical to the English page: heading ids (anchors), links, images, code blocks, inline code,
+ * and the amount of list items, table cells and callouts.
+ */
+function checkZh(id: string, en: string, zh: string): string[] {
+  const out: string[] = []
+  const decode = (s: string) => stripTags(s)
+  const all = (html: string, re: RegExp) => [...html.matchAll(re)].map((m) => decode(m[1]))
+  const sorted = (a: string[]) => [...a].sort()
+  const where = `src/pages-zh/${id}.tsx`
+
+  const compare = (what: string, a: string[], b: string[], ordered: boolean) => {
+    const [x, y] = ordered ? [a, b] : [sorted(a), sorted(b)]
+    if (x.length !== y.length) {
+      out.push(`${where}: ${what} count ${y.length}, English page has ${x.length}`)
+      return
+    }
+    const i = x.findIndex((v, k) => v !== y[k])
+    if (i >= 0) out.push(`${where}: ${what} differs from English page: "${y[i]}" vs "${x[i]}"`)
+  }
+
+  compare('heading id', all(en, /<h[1-6][^>]*\sid="([^"]+)"/g), all(zh, /<h[1-6][^>]*\sid="([^"]+)"/g), true)
+  compare('link', all(en, /<a [^>]*href="([^"]+)"/g), all(zh, /<a [^>]*href="([^"]+)"/g), false)
+  compare('image', all(en, /<img [^>]*src="([^"]+)"/g), all(zh, /<img [^>]*src="([^"]+)"/g), true)
+  compare(
+    'code block',
+    all(en, /<pre[^>]*>([\s\S]*?)<\/pre>/g),
+    all(zh, /<pre[^>]*>([\s\S]*?)<\/pre>/g),
+    true,
+  )
+  const inline = (html: string) =>
+    all(html.replace(/<pre[\s\S]*?<\/pre>/g, ''), /<code[^>]*>([\s\S]*?)<\/code>/g)
+  compare('inline code', inline(en), inline(zh), false)
+  for (const tag of ['li', 'tr', 'td', 'th', 'table', 'aside', 'img'] as const) {
+    const n = (html: string) => (html.match(new RegExp(`<${tag}[\\s>]`, 'g')) ?? []).length
+    if (n(en) !== n(zh)) out.push(`${where}: ${n(zh)} <${tag}> elements, English page has ${n(en)}`)
+  }
+  return out
+}
+
 if (problems.length) {
   console.error(`\n✖ Content check failed:\n  - ${problems.join('\n  - ')}\n`)
   process.exit(1)
@@ -111,4 +164,6 @@ fs.writeFileSync(
 fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`)
 fs.rmSync(ssrDir, { recursive: true, force: true })
 
-console.log(`✓ prerendered ${ssr.routes.length} routes · navigation, links and anchors OK`)
+console.log(
+  `✓ prerendered ${ssr.routes.length} routes · navigation, links and anchors OK · ${ssr.zhPageIds.length} Chinese pages match their English page`,
+)

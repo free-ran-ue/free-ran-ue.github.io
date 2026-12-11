@@ -321,6 +321,15 @@
 }
 
 @media (max-width: 640px) {
+  /* keep the header within a phone's width: text-only language toggle, and the
+     GitHub link lives in the hero and footer */
+  .header-actions {
+    gap: 0.4rem;
+  }
+  .icon-btn.lang-btn svg,
+  .header-actions .icon-btn.gh-link {
+    display: none;
+  }
   .footer-cols {
     gap: 2rem;
   }

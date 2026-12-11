@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '@/components/Icon'
+import { useI18n } from '@/i18n'
 
 export interface TocItem {
   id: string
@@ -9,6 +10,7 @@ export interface TocItem {
 
 export function Toc({ items }: { items: TocItem[] }) {
   const [active, setActive] = useState<string>()
+  const { t } = useI18n()
 
   useEffect(() => {
     if (!items.length) return
@@ -26,11 +28,11 @@ export function Toc({ items }: { items: TocItem[] }) {
   }, [items])
 
   return (
-    <aside className="doc-toc" aria-label="On this page">
+    <aside className="doc-toc" aria-label={t.doc.onThisPage}>
       {items.length > 0 && (
         <div className="toc-inner">
           <div className="toc-title">
-            <Icon name="list" /> On this page
+            <Icon name="list" /> {t.doc.onThisPage}
           </div>
           <ul>
             {items.map((item) => (
@@ -54,7 +56,7 @@ export function Toc({ items }: { items: TocItem[] }) {
             className="toc-top"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           >
-            ↑ Back to top
+            ↑ {t.doc.backToTop}
           </button>
         </div>
       )}

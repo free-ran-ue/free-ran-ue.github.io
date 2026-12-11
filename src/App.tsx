@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ThemeProvider } from '@/lib/theme'
+import { I18nProvider, type Lang } from '@/i18n'
 import { UiContext } from '@/lib/ui'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
@@ -18,7 +19,7 @@ function DocRoute() {
   return page ? <DocPage page={page} /> : <NotFound />
 }
 
-export function App() {
+export function App({ initialLang = 'en' }: { initialLang?: Lang }) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
   const { pathname } = useLocation()
@@ -42,18 +43,20 @@ export function App() {
   const ui = useMemo(() => ({ searchOpen, setSearchOpen, navOpen, setNavOpen }), [searchOpen, navOpen])
 
   return (
-    <ThemeProvider>
-      <UiContext.Provider value={ui}>
-        <div className="app">
-          <Header />
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="*" element={<DocRoute />} />
-          </Routes>
-          <Footer />
-          {searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}
-        </div>
-      </UiContext.Provider>
-    </ThemeProvider>
+    <I18nProvider initial={initialLang}>
+      <ThemeProvider>
+        <UiContext.Provider value={ui}>
+          <div className="app">
+            <Header />
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="*" element={<DocRoute />} />
+            </Routes>
+            <Footer />
+            {searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}
+          </div>
+        </UiContext.Provider>
+      </ThemeProvider>
+    </I18nProvider>
   )
 }

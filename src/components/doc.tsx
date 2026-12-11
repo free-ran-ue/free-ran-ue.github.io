@@ -9,6 +9,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { highlight } from '@/lib/highlight'
 import { useTheme } from '@/lib/theme'
 import { Icon } from '@/components/Icon'
+import { useI18n } from '@/i18n'
 
 /* ------------------------------------------------------------------ links */
 
@@ -80,10 +81,11 @@ export function FeatureCard({ to, title, children }: { to: string; title: string
 /* --------------------------------------------------------------- headings */
 
 function Heading({ as: Tag, id, children }: { as: 'h2' | 'h3' | 'h4'; id: string; children: ReactNode }) {
+  const { t } = useI18n()
   return (
     <Tag id={id} className="doc-heading">
       {children}
-      <a className="heading-anchor" href={`#${id}`} aria-label="Permalink">
+      <a className="heading-anchor" href={`#${id}`} aria-label={t.doc.permalink}>
         #
       </a>
     </Tag>
@@ -121,6 +123,7 @@ export function Callout({ type, children }: { type: string; children: ReactNode 
 
 export function CodeBlock({ lang, code }: { lang?: string; code: string }) {
   const [copied, setCopied] = useState(false)
+  const { t } = useI18n()
   const html = useMemo(() => highlight(code, lang), [code, lang])
   const label = lang ?? 'text'
   return (
@@ -143,7 +146,7 @@ export function CodeBlock({ lang, code }: { lang?: string; code: string }) {
           }}
         >
           <Icon name={copied ? 'check' : 'copy'} />
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t.doc.copied : t.doc.copy}
         </button>
       </div>
       <pre>
@@ -157,6 +160,7 @@ export function CodeBlock({ lang, code }: { lang?: string; code: string }) {
 
 export function Mermaid({ chart }: { chart: string }) {
   const { theme } = useTheme()
+  const { t } = useI18n()
   const id = `mmd-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const ref = useRef<HTMLDivElement>(null)
   const [svg, setSvg] = useState<string>()
@@ -218,7 +222,7 @@ export function Mermaid({ chart }: { chart: string }) {
         ref={ref}
         role={svg ? 'button' : undefined}
         tabIndex={svg ? 0 : undefined}
-        title={svg ? 'Click to enlarge' : undefined}
+        title={svg ? t.doc.enlarge : undefined}
         onClick={() => svg && setZoom(true)}
         onKeyDown={(e) => svg && e.key === 'Enter' && setZoom(true)}
       >
@@ -229,7 +233,7 @@ export function Mermaid({ chart }: { chart: string }) {
         )}
         {svg && (
           <span className="mermaid-zoom" aria-hidden="true">
-            <Icon name="search" size={13} /> Enlarge
+            <Icon name="search" size={13} /> {t.doc.enlargeShort}
           </span>
         )}
       </div>
@@ -238,7 +242,7 @@ export function Mermaid({ chart }: { chart: string }) {
         createPortal(
           <div className="lightbox lightbox-diagram" role="dialog" onClick={() => setZoom(false)}>
             <div className="mermaid-svg" dangerouslySetInnerHTML={{ __html: svg }} />
-            <button type="button" className="lightbox-close" aria-label="Close">
+            <button type="button" className="lightbox-close" aria-label={t.doc.close}>
               <Icon name="close" />
             </button>
           </div>,
@@ -262,6 +266,7 @@ export function Img({
   height?: string
 }) {
   const [open, setOpen] = useState(false)
+  const { t } = useI18n()
 
   useEffect(() => {
     if (!open) return
@@ -286,7 +291,7 @@ export function Img({
         createPortal(
           <div className="lightbox" role="dialog" aria-label={alt} onClick={() => setOpen(false)}>
             <img src={src} alt={alt} />
-            <button type="button" className="lightbox-close" aria-label="Close">
+            <button type="button" className="lightbox-close" aria-label={t.doc.close}>
               <Icon name="close" />
             </button>
           </div>,
