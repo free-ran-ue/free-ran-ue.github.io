@@ -1,4 +1,4 @@
-import { A, H2, Img } from '@/components/doc'
+import { A, FeatureCard, H2, Img } from '@/components/doc'
 import img0 from '@/assets/images/free-ran-ue.jpg'
 
 export const title = 'free-ran-ue'
@@ -39,33 +39,29 @@ export default function Page() {
       </H2>
 
       <ul>
-        <li>
-          Fundamental support for <strong>UE registration</strong> and{' '}
-          <strong>PDU session establishment</strong> in both control and data planes
-        </li>
+        <FeatureCard to="/doc-user-guide/02-free-ran-ue/" title="UE Registration & PDU Session">
+          Full support in both control and data planes.
+        </FeatureCard>
 
-        <li>
-          <strong>Advanced feature</strong>: Support for{' '}
-          <A href="https://free5gc.org/blog/20250219/20250219/">NR-DC (New Radio Dual Connectivity)</A>,
-          enabling simultaneous data plane connections across two gNBs
-        </li>
+        <FeatureCard to="/doc-user-guide/05-static-nrdc/" title="NR-DC">
+          Data plane connections across two gNBs at once.
+        </FeatureCard>
 
-        <li>
-          <strong>Advanced feature</strong>: Support for{' '}
-          <A href="/doc-user-guide/15-xn-handover/">Xn Handover</A>, handing over a single connection UE
-          between two gNBs from the console with <strong>Path Switch Request</strong>
-        </li>
+        <FeatureCard to="/doc-user-guide/15-xn-handover/" title="Xn Handover">
+          Move a UE between gNBs over the Xn interface.
+        </FeatureCard>
 
-        <li>
-          <strong>Multiple UEs</strong>: Launch multiple UEs with a single command.
-        </li>
+        <FeatureCard to="/doc-user-guide/17-n2-handover/" title="N2 Handover">
+          Hand over a UE through the AMF, no Xn needed.
+        </FeatureCard>
 
-        <li>
-          <strong>
-            Quick Start <A href="/doc-user-guide/13-frush/">frush</A>
-          </strong>
-          : Start the core network and gNB/UE at one host for quickly testing the connection.
-        </li>
+        <FeatureCard to="/doc-user-guide/12-multi-ue/" title="Multiple UEs">
+          Launch many UEs with a single command.
+        </FeatureCard>
+
+        <FeatureCard to="/doc-user-guide/13-frush/" title="Quick Start: frush">
+          Core network and gNB/UE on one host.
+        </FeatureCard>
       </ul>
 
       <p>

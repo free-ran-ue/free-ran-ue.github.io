@@ -5,7 +5,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { highlight } from '@/lib/highlight'
 import { useTheme } from '@/lib/theme'
 import { Icon } from '@/components/Icon'
@@ -52,6 +52,28 @@ export function A({
     <Link to={href} {...rest}>
       {children}
     </Link>
+  )
+}
+
+/** A clickable feature card: a short title and a one-line description. */
+export function FeatureCard({ to, title, children }: { to: string; title: string; children: ReactNode }) {
+  const navigate = useNavigate()
+  return (
+    <li
+      className="feature-card"
+      role="link"
+      tabIndex={0}
+      onClick={() => navigate(to)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') navigate(to)
+      }}
+    >
+      <strong className="feature-title">{title}</strong>
+      <span className="feature-desc">{children}</span>
+      <span className="feature-go" aria-hidden="true">
+        <Icon name="arrowRight" />
+      </span>
+    </li>
   )
 }
 
