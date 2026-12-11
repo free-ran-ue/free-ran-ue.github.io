@@ -1,0 +1,82 @@
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #050a14;
+  --bg-2: #08101f;
+  --bg-elev: #0b1528;
+  --panel: rgba(12, 22, 42, 0.66);
+  --panel-solid: #0c1730;
+  --panel-hover: rgba(20, 36, 66, 0.75);
+  --border: rgba(125, 175, 255, 0.12);
+  --border-strong: rgba(125, 190, 255, 0.24);
+  --text: #dfe8f7;
+  --text-strong: #f4f8ff;
+  --muted: #8b9bb7;
+  --faint: #5a6a88;
+  --accent: #38bdf8;
+  --accent-2: #6d7cff;
+  --accent-3: #2ee6b0;
+  --accent-ink: #04111f;
+  --brand: #004480;
+  --link: #7cc8ff;
+  --mark: rgba(56, 189, 248, 0.25);
+  --grid-line: rgba(90, 150, 255, 0.07);
+  --shadow: 0 20px 60px -20px rgba(0, 0, 0, 0.7);
+  --glow: 0 0 0 1px rgba(56, 189, 248, 0.25), 0 10px 40px -10px rgba(56, 189, 248, 0.35);
+  --header-bg: rgba(5, 10, 20, 0.86);
+  --code-bg: #060d1b;
+  --code-head: #0a1426;
+
+  --note: #38bdf8;
+  --tip: #2ee6b0;
+  --important: #a78bfa;
+  --caution: #fb7185;
+  --warning: #fbbf24;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f7fc;
+  --bg-2: #eaf1fb;
+  --bg-elev: #ffffff;
+  --panel: rgba(255, 255, 255, 0.78);
+  --panel-solid: #ffffff;
+  --panel-hover: #ffffff;
+  --border: rgba(16, 52, 110, 0.1);
+  --border-strong: rgba(16, 52, 110, 0.2);
+  --text: #1d2a40;
+  --text-strong: #0a1628;
+  --muted: #56657e;
+  --faint: #8a97ac;
+  --accent: #0284c7;
+  --accent-2: #4f46e5;
+  --accent-3: #059669;
+  --accent-ink: #ffffff;
+  --brand: #004480;
+  --link: #0369a1;
+  --mark: rgba(2, 132, 199, 0.18);
+  --grid-line: rgba(0, 68, 128, 0.06);
+  --shadow: 0 20px 50px -24px rgba(10, 40, 90, 0.28);
+  --glow: 0 0 0 1px rgba(2, 132, 199, 0.25), 0 10px 30px -12px rgba(2, 132, 199, 0.35);
+  --header-bg: rgba(244, 247, 252, 0.9);
+  --code-bg: #0b1424;
+  --code-head: #111d33;
+
+  --note: #0284c7;
+  --tip: #059669;
+  --important: #7c3aed;
+  --caution: #e11d48;
+  --warning: #d97706;
+}
+
+:root {
+  --font-sans:
+    'Inter Variable', system-ui, -apple-system, 'Segoe UI', 'Noto Sans TC', 'PingFang TC', sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, 'Noto Sans TC', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --header-h: 64px;
+  --radius: 14px;
+  --radius-sm: 9px;
+  --max: 1320px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}

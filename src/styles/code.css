@@ -1,0 +1,141 @@
+.code-block {
+  position: relative;
+  margin: 1.1rem 0;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--code-bg);
+  overflow: hidden;
+  box-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.6);
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 0.6rem 0.45rem 0.85rem;
+  background: var(--code-head);
+  border-bottom: 1px solid rgba(125, 175, 255, 0.1);
+}
+
+.code-head .code-dots i {
+  width: 9px;
+  height: 9px;
+  opacity: 0.85;
+}
+
+.code-lang {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #7f93b5;
+}
+
+.code-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 7px;
+  border: 1px solid rgba(125, 175, 255, 0.16);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: #9db0cf;
+  cursor: pointer;
+  transition: all 0.2s var(--ease);
+}
+
+.code-copy:hover {
+  color: #fff;
+  border-color: #38bdf8;
+}
+
+.code-copy.is-copied {
+  color: #2ee6b0;
+  border-color: #2ee6b0;
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: #d6e2f5;
+  tab-size: 4;
+  scrollbar-width: thin;
+  scrollbar-color: #24344f transparent;
+}
+
+.code-block pre code {
+  font-family: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+/* highlight.js — custom "signal" theme */
+.hljs-comment,
+.hljs-quote {
+  color: #5f7396;
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-built_in {
+  color: #c792ea;
+}
+
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp {
+  color: #2ee6b0;
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-symbol,
+.hljs-bullet {
+  color: #f78c6c;
+}
+
+.hljs-title,
+.hljs-title.function_,
+.hljs-section {
+  color: #82aaff;
+}
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-variable,
+.hljs-template-variable {
+  color: #7dd3fc;
+}
+
+.hljs-type,
+.hljs-class .hljs-title,
+.hljs-title.class_ {
+  color: #ffcb6b;
+}
+
+.hljs-meta,
+.hljs-punctuation {
+  color: #89a2c8;
+}
+
+.hljs-subst {
+  color: #d6e2f5;
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 700;
+}
