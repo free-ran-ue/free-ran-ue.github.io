@@ -1,4 +1,5 @@
-build/
-mkdocs-env/
-
+node_modules/
+dist/
+dist-ssr/
+*.local
 *.pcap

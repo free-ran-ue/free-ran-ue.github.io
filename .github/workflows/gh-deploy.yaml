@@ -8,25 +8,30 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: gh-deploy
+  cancel-in-progress: true
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
         with:
-          python-version: 3.x
+          node-version: 24
+          cache: pnpm
 
-      - run: echo "cache_id=$(date --utc '+%V')" >> $GITHUB_ENV
+      - run: pnpm install --frozen-lockfile
 
-      - uses: actions/cache@v4
+      - run: pnpm build
+
+      # Publishes dist/ to the gh-pages branch (same branch `mkdocs gh-deploy` used).
+      - uses: peaceiris/actions-gh-pages@v4
         with:
-          key: mkdocs-material-${{ env.cache_id }}
-          path: .cache
-          restore-keys: |
-            mkdocs-material-
-
-      - run: pip install -r requirements.txt
-
-      - run: mkdocs gh-deploy --force 
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          force_orphan: true
