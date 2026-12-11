@@ -315,6 +315,7 @@
 
 /* mermaid */
 .mermaid-block {
+  position: relative;
   margin: 1.4rem 0;
   padding: 1.25rem;
   border-radius: var(--radius);
@@ -510,10 +511,6 @@
   .markdown h2.doc-heading::before {
     display: none;
   }
-}
-
-.mermaid-block {
-  position: relative;
 }
 
 .mermaid-block.is-ready {

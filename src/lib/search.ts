@@ -70,7 +70,7 @@ async function build(lang: Lang): Promise<SearchEntry[]> {
         cur.text = cur.text.replace(/\s+/g, ' ').trim()
         if (cur.text || cur.id) entries.push(cur)
       }
-      for (const node of [...doc.body.children]) {
+      for (const node of doc.body.children) {
         if (/^H[1-3]$/.test(node.tagName)) {
           flush()
           cur = {
