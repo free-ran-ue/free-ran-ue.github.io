@@ -1,0 +1,1 @@
+var e=`/assets/sbi-LEbyFK0v.png`;export{e as t};

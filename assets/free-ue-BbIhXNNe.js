@@ -1,0 +1,1 @@
+var e=`/assets/free-ue-fd-cAzsE.png`;export{e as t};

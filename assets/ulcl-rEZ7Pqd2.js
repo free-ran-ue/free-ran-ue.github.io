@@ -1,0 +1,1 @@
+var e=`/assets/ulcl-Dasm2s72.png`;export{e as t};

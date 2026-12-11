@@ -1,0 +1,11 @@
+import{i as e,m as t,n,o as r,r as i}from"./index-A9mx-xxU.js";var a=t(),o=`多個 UE`;function s(){return(0,a.jsxs)(a.Fragment,{children:[(0,a.jsx)(`h1`,{id:`multiple-ues`,children:`多個 UE`}),(0,a.jsxs)(i,{type:`Note`,children:[(0,a.jsxs)(`p`,{children:[(0,a.jsx)(`strong`,{children:`多個 UE`}),` 指的是可以用單一指令啟動多個 UE 實例。`]}),(0,a.jsxs)(`p`,{children:[`使用多個 UE 的指令之前，請先參考 `,(0,a.jsx)(n,{href:`/doc-user-guide/02-free-ran-ue/`,children:`free-ran-ue`}),` 或`,` `,(0,a.jsx)(n,{href:`/doc-user-guide/03-namespace-free-ran-ue/`,children:`free-ran-ue（Namespace）`}),` 了解基本用法。`]})]}),(0,a.jsx)(r,{id:`insert-subscribers`,children:`新增用戶`}),(0,a.jsx)(`p`,{children:`啟動 UE 之前，需要先到 free5GC 的 Webconsole 建立用戶。`}),(0,a.jsxs)(`p`,{children:[`free-ran-ue 也在 `,(0,a.jsx)(`code`,{children:`script/10k-test-script`}),` 目錄下提供新增腳本，可快速新增用戶：`]}),(0,a.jsx)(e,{lang:`bash`,code:`./script/10k-test-script/insert-subscribors.sh 1000 # here we use 1000 UEs as an example## UE Command Usage`}),(0,a.jsx)(r,{id:`start-multiple-ues`,children:`啟動多個 UE`}),(0,a.jsxs)(`p`,{children:[(0,a.jsx)(`code`,{children:`ue`}),` 指令提供了一次啟動多個 UE 的參數：`]}),(0,a.jsx)(e,{lang:`bash`,code:`Usage:
+  free-ran-ue ue [flags]
+
+Examples:
+  free-ran-ue ue
+
+Flags:
+  -p, --concurrent int   max concurrent UEs to start simultaneously (default 10)
+  -c, --config string    config file path (default "config/ue.yaml")
+  -h, --help             help for ue
+  -n, --num int          number of UEs (default 1)`}),(0,a.jsxs)(`ul`,{children:[(0,a.jsxs)(`li`,{children:[(0,a.jsx)(`code`,{children:`-p`}),`、`,(0,a.jsx)(`code`,{children:`--concurrent`}),`：同時啟動的 UE 數量上限（預設為 10）`]}),(0,a.jsxs)(`li`,{children:[(0,a.jsx)(`code`,{children:`-n`}),`、`,(0,a.jsx)(`code`,{children:`--num`}),`：要啟動的 UE 總數（預設為 1）`]})]}),(0,a.jsx)(`p`,{children:`若要啟動 1000 個 UE，且最多同時啟動 25 個：`}),(0,a.jsx)(e,{lang:`bash`,code:`./build/free-ran-ue ue -c config/ue.yaml -n 1000 -p 25`}),(0,a.jsx)(i,{type:`Tip`,children:(0,a.jsxs)(`p`,{children:[`請依照機器的效能調整 `,(0,a.jsx)(`code`,{children:`-p`}),` 參數，以達到更快且更穩定的啟動。`]})})]})}export{s as default,o as title};

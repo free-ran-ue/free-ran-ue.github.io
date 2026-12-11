@@ -1,0 +1,1 @@
+var e=`/assets/free-ran-ue-gNB-BICYdAlC.png`;export{e as t};
